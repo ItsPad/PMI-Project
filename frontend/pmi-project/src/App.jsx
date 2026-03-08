@@ -6,250 +6,113 @@ import {
   XAxis,
   YAxis,
   Tooltip,
-  Legend,
   ResponsiveContainer,
 } from "recharts";
 
-// --- 🎆 Global Styles & Animations ---
+// --- 🌐 Global Styles ---
 const GlobalStyles = () => (
   <style>{`
-    @import url('https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;600;700&display=swap');
-    
+    @import url('https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600&display=swap');
     .font-Kanit { font-family: 'Kanit', sans-serif; }
     
-    /* Animation: Confetti (กระดาษโปรย) */
-    @keyframes confetti-fall {
-      0% { transform: translateY(-10vh) rotate(0deg) scale(1); opacity: 1; }
-      100% { transform: translateY(110vh) rotate(720deg) scale(0.5); opacity: 0; }
-    }
-    
-    /* Animation: Glow (แสงวูบวาบ) */
-    @keyframes gold-glow {
-      0%, 100% { box-shadow: 0 0 10px #fbbf24, 0 0 20px #d97706; }
-      50% { box-shadow: 0 0 20px #fcd34d, 0 0 40px #b45309; }
-    }
-
-    @keyframes text-shimmer {
-      0% { background-position: -200% center; }
-      100% { background-position: 200% center; }
-    }
-
-    .animate-confetti {
-      animation-name: confetti-fall;
-      animation-timing-function: linear;
-      animation-iteration-count: infinite;
-    }
-
-    .text-gradient-gold {
-      background: linear-gradient(to right, #bf953f, #fcf6ba, #b38728, #fbf5b7, #aa771c);
-      background-clip: text;
-      -webkit-background-clip: text;
-      color: transparent;
-      background-size: 200% auto;
-      animation: text-shimmer 3s linear infinite;
-    }
-
-    .bg-midnight-sky {
-      background: radial-gradient(ellipse at bottom, #1b2735 0%, #090a0f 100%);
-    }
-
-    .bg-gold-pattern {
-      background-color: #ffffff;
-      background-image: radial-gradient(#fbbf24 0.5px, transparent 0.5px), radial-gradient(#fbbf24 0.5px, #ffffff 0.5px);
-      background-size: 20px 20px;
-      background-position: 0 0, 10px 10px;
-      opacity: 0.1;
+    /* ซ่อนลูกศรขึ้นลงในช่อง input number เพื่อความสะอาดตา */
+    input[type=number]::-webkit-inner-spin-button, 
+    input[type=number]::-webkit-outer-spin-button { 
+      -webkit-appearance: none; 
+      margin: 0; 
     }
   `}</style>
 );
 
-// --- 🎉 Component: Confetti (กระดาษโปรยหลากสี) ---
-const ConfettiOverlay = ({ count = 40 }) => {
-  const colors = ['#FFD700', '#C0C0C0', '#FF69B4', '#00BFFF', '#FF4500']; // Gold, Silver, Pink, Blue, Red
-  return (
-    <div className="absolute inset-0 pointer-events-none z-0 overflow-hidden">
-      {[...Array(count)].map((_, i) => (
-        <div
-          key={i}
-          className="absolute rounded-sm animate-confetti"
-          style={{
-            width: `${Math.random() * 8 + 4}px`,
-            height: `${Math.random() * 10 + 5}px`,
-            backgroundColor: colors[Math.floor(Math.random() * colors.length)],
-            left: `${Math.random() * 100}%`,
-            top: `-20px`,
-            animationDuration: `${Math.random() * 3 + 4}s`,
-            animationDelay: `${Math.random() * 5}s`,
-            opacity: 0.8,
-          }}
-        ></div>
-      ))}
-    </div>
-  );
-};
-
-// --- ✨ Component: 2026 Header Decoration ---
-const NewYearHeader = () => (
-  <div className="absolute top-0 left-0 w-full z-10 flex justify-center overflow-hidden py-4">
-    <div className="text-4xl md:text-6xl font-bold tracking-widest opacity-10 select-none text-white animate-pulse">
-      2026 • 2026 • 2026
-    </div>
-  </div>
-);
-
-// --- 👇 BackendLoadingScreen (ธีมปีใหม่) ---
+// --- ⏳ Loading Screen (ธีมสุขภาพ) ---
 const BackendLoadingScreen = () => (
-  <div className="flex flex-col items-center justify-center min-h-screen bg-midnight-sky text-white p-4 font-Kanit relative overflow-hidden">
+  <div className="flex flex-col items-center justify-center min-h-screen bg-blue-50 text-blue-900 p-4 font-Kanit">
     <GlobalStyles />
-    <ConfettiOverlay count={50} />
-    
-    <div className="relative z-10 text-center p-10 bg-black/40 backdrop-blur-md rounded-3xl shadow-2xl border border-yellow-500/30">
-      <div className="mb-6 relative">
-          <div className="text-7xl animate-bounce">🎇</div>
-      </div>
-      
-      {/* Loading Spinner แบบวงกลมทอง */}
-      <div className="w-16 h-16 border-4 border-yellow-200/20 border-t-yellow-400 rounded-full animate-spin mx-auto mb-6"></div>
-
-      <h1 className="text-3xl font-bold text-gradient-gold mb-2">
-        กำลังนับถอยหลัง...
-      </h1>
-      <p className="text-gray-300 font-light tracking-wide">
-        Connecting to 2026 Server... 🚀
-      </p>
+    <div className="bg-white p-10 rounded-3xl shadow-xl border border-blue-100 text-center max-w-sm w-full">
+      <div className="text-7xl mb-6 animate-pulse">🩺</div>
+      <div className="w-16 h-16 border-4 border-blue-100 border-t-blue-500 rounded-full animate-spin mx-auto mb-6"></div>
+      <h1 className="text-2xl font-bold mb-2">กำลังเตรียมข้อมูล...</h1>
+      <p className="text-gray-500 text-lg">โปรดรอสักครู่</p>
     </div>
   </div>
 );
 
-// --- 👇 BackendErrorScreen (ธีมปีใหม่) ---
+// --- ❌ Error Screen ---
 const BackendErrorScreen = ({ onRetry }) => (
-  <div className="flex flex-col items-center justify-center min-h-screen bg-gray-900 text-white p-4 font-Kanit relative overflow-hidden">
+  <div className="flex flex-col items-center justify-center min-h-screen bg-red-50 text-gray-800 p-4 font-Kanit">
     <GlobalStyles />
-    <ConfettiOverlay />
-    
-    <div className="bg-white/10 backdrop-blur-md p-8 rounded-3xl shadow-2xl text-center max-w-md border border-red-500/50 z-10">
-        <div className="text-6xl mb-4">😵‍💫</div>
-        <h1 className="text-2xl font-bold mb-2 text-red-400">สัญญาณแฮงค์!</h1>
-        <h2 className="text-lg font-semibold mb-4 text-gray-300">การเชื่อมต่อสะดุด</h2>
-        <p className="text-gray-400 mb-6 font-light">
-          ดูเหมือนเครือข่ายจะฉลองหนักไปหน่อย ลองเชื่อมต่อใหม่อีกครั้งนะ
-        </p>
-        <button
-          onClick={onRetry}
-          className="px-8 py-3 bg-gradient-to-r from-yellow-500 to-yellow-700 text-black rounded-full font-bold hover:scale-105 transition-transform shadow-[0_0_20px_rgba(234,179,8,0.5)]"
-        >
-          🎆 ลองใหม่อีกครั้ง
-        </button>
+    <div className="bg-white p-10 rounded-3xl shadow-xl text-center max-w-sm w-full border border-red-200">
+      <div className="text-7xl mb-4">📶</div>
+      <h1 className="text-3xl font-bold mb-2 text-red-600">เชื่อมต่อไม่ได้</h1>
+      <p className="text-gray-600 mb-8 text-lg">
+        รบกวนตรวจสอบอินเทอร์เน็ต
+        <br />
+        แล้วลองใหม่อีกครั้งนะครับ
+      </p>
+      <button
+        onClick={onRetry}
+        className="w-full py-4 bg-red-500 hover:bg-red-600 text-white rounded-2xl font-bold text-xl shadow-lg active:scale-95 transition-all"
+      >
+        ลองใหม่อีกครั้ง
+      </button>
     </div>
   </div>
 );
 
-// --- Component สำหรับหน้าเลือกโปรไฟล์ (ธีมปีใหม่) ---
+// --- 👥 Profile Selection ---
 const ProfileSelection = ({ onSelectProfile }) => {
   const profiles = [
-    { id: "Pad", name: "คุณปัด", emoji: "😎", role: "Party Starter" },
-    { id: "Pong", name: "คุณป้อง", emoji: "🍾", role: "Champagne Popped" },
-    { id: "Manun", name: "คุณมนูญ", emoji: "🎆", role: "Firework Master" },
-    { id: "Nuch", name: "คุณนุช", emoji: "💃", role: "Dancing Queen" },
+    { id: "Pad", name: "ปัด", emoji: "👨🏻", role: "ลูกชาย" },
+    { id: "Mom", name: "คุณแม่", emoji: "👩🏻‍🦳", role: "ผู้ใช้งานหลัก" },
+    { id: "Dad", name: "คุณพ่อ", emoji: "👨🏻‍🦳", role: "ผู้ใช้งาน" },
   ];
 
-  const [selectedProfileId, setSelectedProfileId] = useState(null);
-
-  const handleProfileClick = (profileId) => {
-    setSelectedProfileId(profileId);
-  };
-
-  const handleEnterClick = () => {
-    if (selectedProfileId) {
-      const selectedProfile = profiles.find((p) => p.id === selectedProfileId);
-      onSelectProfile(selectedProfile);
-    }
-  };
-
   return (
-    <div className="flex flex-col items-center justify-center min-h-screen bg-midnight-sky text-white p-4 font-Kanit relative overflow-hidden">
+    <div className="flex flex-col items-center justify-center min-h-screen bg-slate-100 text-gray-800 p-4 font-Kanit">
       <GlobalStyles />
-      <ConfettiOverlay count={60} />
-      <NewYearHeader />
+      <div className="w-full max-w-md">
+        <h1 className="text-4xl font-bold mb-2 text-blue-700 text-center">
+          สมุดบันทึกความดัน
+        </h1>
+        <h2 className="text-xl mb-8 text-gray-600 text-center">
+          เลือกผู้ใช้งานเพื่อเริ่มต้น
+        </h2>
 
-      <h1 className="text-5xl sm:text-7xl font-bold mb-2 text-gradient-gold tracking-tighter relative z-10 mt-10 text-center drop-shadow-lg">
-       HAPPY NEW YEAR
-      </h1>
-      <div className="text-4xl font-bold text-yellow-500/80 mb-8 tracking-[0.5em] z-10">2026</div>
-
-      <h2 className="text-xl font-light mb-10 text-gray-300 relative z-10 flex items-center gap-2">
-        <span>🥂</span> ใครพร้อมจะสุขภาพดีในปีใหม่?
-      </h2>
-
-      <div className="flex flex-wrap justify-center gap-6 mb-12 relative z-10">
-        {profiles.map((profile) => (
-          <div
-            key={profile.id}
-            className={`flex flex-col items-center cursor-pointer transition-all duration-300 transform group
-              ${selectedProfileId === profile.id ? "scale-110 -translate-y-4" : "hover:scale-105"}`}
-            onClick={() => handleProfileClick(profile.id)}
-          >
-            <div className="relative">
-                {/* Crown for selected */}
-                {selectedProfileId === profile.id && (
-                    <div className="absolute -top-8 left-1/2 -translate-x-1/2 text-4xl animate-bounce z-20">👑</div>
-                )}
-                
-                <div
-                className={`w-32 h-32 sm:w-36 sm:h-36 rounded-full flex items-center justify-center text-6xl relative z-10 border-4 backdrop-blur-sm
-                        transition-all duration-300 overflow-hidden shadow-2xl
-                        ${
-                            selectedProfileId === profile.id
-                            ? "border-yellow-400 bg-yellow-400/20 shadow-[0_0_30px_rgba(250,204,21,0.6)]"
-                            : "border-gray-600 bg-white/5 hover:border-yellow-200 hover:bg-white/10"
-                        }`}
-                >
-                <span className="drop-shadow-md transform transition-transform group-hover:rotate-12 group-hover:scale-110">{profile.emoji}</span>
-                </div>
-            </div>
-            
-            <div
-              className={`mt-4 px-5 py-1 rounded-full text-lg font-bold transition-all duration-300
-                  ${
-                    selectedProfileId === profile.id
-                      ? "bg-gradient-to-r from-yellow-400 to-yellow-600 text-black shadow-lg scale-110"
-                      : "text-gray-400 group-hover:text-yellow-200"
-                  }`}
+        <div className="flex flex-col gap-4">
+          {profiles.map((profile) => (
+            <button
+              key={profile.id}
+              onClick={() => onSelectProfile(profile)}
+              className="flex items-center p-4 bg-white rounded-2xl shadow-sm hover:shadow-md border-2 border-transparent hover:border-blue-400 transition-all active:bg-blue-50 text-left"
             >
-              {profile.name}
-            </div>
-          </div>
-        ))}
+              <div className="text-5xl bg-blue-50 w-20 h-20 rounded-full flex items-center justify-center mr-4 shrink-0">
+                {profile.emoji}
+              </div>
+              <div>
+                <div className="text-2xl font-bold text-gray-800">
+                  {profile.name}
+                </div>
+                <div className="text-lg text-gray-500">{profile.role}</div>
+              </div>
+            </button>
+          ))}
+        </div>
       </div>
-
-      <button
-        className={`px-12 py-4 rounded-full text-xl font-bold shadow-2xl transition-all duration-500 relative z-10 border border-white/20
-            ${
-              selectedProfileId
-                ? "bg-gradient-to-r from-yellow-500 via-yellow-400 to-yellow-600 text-black hover:scale-105 hover:shadow-[0_0_40px_rgba(234,179,8,0.6)]"
-                : "bg-gray-800 text-gray-500 cursor-not-allowed"
-            }`}
-        onClick={handleEnterClick}
-        disabled={!selectedProfileId}
-      >
-        {selectedProfileId ? "🎉 เริ่มต้นปีใหม่สุขภาพดี 🎉" : "เลือกโปรไฟล์ของคุณ"}
-      </button>
-
-      {/* Decorative Light Glow at bottom */}
-      <div className="absolute bottom-0 w-full h-32 bg-gradient-to-t from-yellow-500/20 to-transparent z-0"></div>
     </div>
   );
 };
 
-// --- Component ย่อยสำหรับแสดงผลสถิติ (ธีมปีใหม่) ---
+// --- 📊 Stats Display ---
 const StatsDisplay = ({ stats, isLoading }) => {
-  // Card สไตล์ Elegant Dark/Gold
-  const cardStyle = "mb-6 p-6 bg-white border-2 border-yellow-100 rounded-3xl text-center shadow-lg relative overflow-hidden";
-  
+  const cardStyle =
+    "mb-6 p-6 bg-white border border-gray-200 rounded-3xl text-center shadow-sm";
+
   if (isLoading) {
     return (
       <div className={cardStyle}>
-        <p className="text-yellow-600 font-medium animate-pulse">กำลังประมวลผลข้อมูลปี 2026... ⏳</p>
+        <p className="text-xl text-gray-500 animate-pulse">
+          กำลังคำนวณค่าเฉลี่ย...
+        </p>
       </div>
     );
   }
@@ -257,9 +120,9 @@ const StatsDisplay = ({ stats, isLoading }) => {
   if (stats.count === 0) {
     return (
       <div className={cardStyle}>
-        <div className="text-4xl mb-2">📜</div>
-        <p className="text-gray-500 font-medium">
-           New Year's List ยังว่างอยู่ (เริ่มบันทึกกันเถอะ!)
+        <div className="text-4xl mb-2">📝</div>
+        <p className="text-xl text-gray-600">
+          ยังไม่มีข้อมูลของวันนี้ เริ่มบันทึกได้เลยครับ
         </p>
       </div>
     );
@@ -267,48 +130,36 @@ const StatsDisplay = ({ stats, isLoading }) => {
 
   let colorClass = "text-green-600";
   let bgBadge = "bg-green-100";
-  let emoji = "✨";
-  let advice = "สุดยอด! ขอให้แข็งแรงตลอดปี";
+  let icon = "✅";
 
-  if (stats.assessment.includes("สูง")) { 
-      colorClass = "text-red-600"; 
-      bgBadge = "bg-red-100";
-      emoji = "🚨";
-      advice = "ปีใหม่นี้ ดูแลความดันหน่อยนะ";
-  }
-  if (stats.assessment.includes("ต่ำ")) { 
-      colorClass = "text-blue-500"; 
-      bgBadge = "bg-blue-100";
-      emoji = "❄️"; 
-      advice = "พักผ่อนเยอะๆ หลังปาร์ตี้";
-  }
-  if (stats.assessment.includes("ค่อนข้าง")) { 
-      colorClass = "text-yellow-600"; 
-      bgBadge = "bg-yellow-100";
-      emoji = "⚠️"; 
-      advice = "คุมอาหารฉลองปีใหม่ด้วยนะ";
+  if (stats.assessment.includes("สูง")) {
+    colorClass = "text-red-600";
+    bgBadge = "bg-red-100";
+    icon = "⚠️";
+  } else if (stats.assessment.includes("ต่ำ")) {
+    colorClass = "text-blue-600";
+    bgBadge = "bg-blue-100";
+    icon = "🔽";
   }
 
   return (
     <div className={cardStyle}>
-      {/* ริบบิ้นมุมทอง */}
-      <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-yellow-200 via-yellow-500 to-yellow-200"></div>
-
-      <h2 className="text-gray-500 text-xs uppercase tracking-widest font-semibold mb-2">
-        STATS (LAST {stats.count})
-      </h2>
-      <div className="flex items-end justify-center gap-2 mb-3">
-          <span className="text-5xl font-bold text-gray-800 tracking-tighter drop-shadow-sm">{stats.avgSys}</span>
-          <span className="text-3xl text-yellow-500 font-light">/</span>
-          <span className="text-5xl font-bold text-gray-800 tracking-tighter drop-shadow-sm">{stats.avgDia}</span>
-          <span className="text-sm text-gray-400 font-medium mb-2 ml-1">mmHg</span>
+      <h2 className="text-gray-500 text-lg mb-2">ค่าเฉลี่ยความดันล่าสุด</h2>
+      <div className="flex items-baseline justify-center gap-2 mb-4">
+        <span className={`text-6xl font-bold ${colorClass}`}>
+          {stats.avgSys}
+        </span>
+        <span className="text-4xl text-gray-400">/</span>
+        <span className={`text-6xl font-bold ${colorClass}`}>
+          {stats.avgDia}
+        </span>
       </div>
-      
-      <div className={`inline-flex items-center gap-2 px-6 py-2 rounded-full ${bgBadge} ${colorClass} font-bold text-lg shadow-inner`}>
-        <span>{emoji}</span>
+      <div
+        className={`inline-flex items-center gap-2 px-6 py-3 rounded-full ${bgBadge} ${colorClass} font-bold text-xl`}
+      >
+        <span>{icon}</span>
         <span>{stats.assessment}</span>
       </div>
-      <p className="mt-3 text-sm text-gray-500 italic">"{advice}"</p>
     </div>
   );
 };
@@ -316,13 +167,12 @@ const StatsDisplay = ({ stats, isLoading }) => {
 const getPressureAssessment = (sys, dia) => {
   if (sys === 0 || dia === 0) return "";
   if (sys < 90 || dia < 60) return "ความดันต่ำ";
-  if (sys > 140 || dia > 90) return "ความดันสูง";
-  if (sys >= 130 || dia >= 85) return "ค่อนข้างสูง";
-  if (sys >= 120 && dia >= 80) return "ปกติ-สูง";
-  return "ปกติ";
+  if (sys > 140 || dia > 90) return "ความดันสูง (ควรพักผ่อน)";
+  if (sys >= 130 || dia >= 85) return "เริ่มสูง (คอยเฝ้าระวัง)";
+  return "ความดันปกติ";
 };
 
-// --- Dashboard (ธีม Happy New Year 2026) ---
+// --- 📋 Dashboard ---
 const Dashboard = ({ profile, onLogout }) => {
   const [systolic, setSystolic] = useState("");
   const [diastolic, setDiastolic] = useState("");
@@ -330,28 +180,53 @@ const Dashboard = ({ profile, onLogout }) => {
   const [message, setMessage] = useState({ type: "", text: "" });
   const [history, setHistory] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
-  const [stats, setStats] = useState({ avgSys: 0, avgDia: 0, count: 0, assessment: "" });
+  const [stats, setStats] = useState({
+    avgSys: 0,
+    avgDia: 0,
+    count: 0,
+    assessment: "",
+  });
   const [isStatsLoading, setIsStatsLoading] = useState(true);
 
   const BACKEND_API_URL = "https://pmi-project.onrender.com";
 
   const fetchStats = async () => {
+    /* Logic เดิม */
     setIsStatsLoading(true);
     try {
-      const response = await fetch(`${BACKEND_API_URL}/api/stats/${profile.id}`);
+      const response = await fetch(
+        `${BACKEND_API_URL}/api/stats/${profile.id}`,
+      );
       if (!response.ok) throw new Error("Failed to fetch stats");
       const data = await response.json();
-      const assessmentText = getPressureAssessment(data.avgSys, data.avgDia);
       setStats({
         avgSys: data.avgSys,
         avgDia: data.avgDia,
         count: data.count,
-        assessment: assessmentText,
+        assessment: getPressureAssessment(data.avgSys, data.avgDia),
       });
     } catch (error) {
-      console.error("Error fetching stats:", error);
+      console.error(error);
     } finally {
       setIsStatsLoading(false);
+    }
+  };
+
+  const fetchHistory = async () => {
+    /* Logic เดิม */
+    setIsLoading(true);
+    setMessage({ type: "", text: "" });
+    try {
+      const response = await fetch(
+        `${BACKEND_API_URL}/api/pressures/${profile.id}`,
+      );
+      if (!response.ok) throw new Error("Error");
+      const data = await response.json();
+      setHistory(data);
+    } catch (error) {
+      setMessage({ type: "error", text: "ดึงข้อมูลไม่ได้ ลองใหม่อีกครั้ง" });
+    } finally {
+      setIsLoading(false);
     }
   };
 
@@ -360,26 +235,14 @@ const Dashboard = ({ profile, onLogout }) => {
     fetchStats();
   }, [profile.id]);
 
-  const fetchHistory = async () => {
-    setIsLoading(true);
-    setMessage({ type: "", text: "" });
-    try {
-      const response = await fetch(`${BACKEND_API_URL}/api/pressures/${profile.id}`);
-      if (!response.ok) throw new Error("Server response was not ok");
-      const data = await response.json();
-      setHistory(data);
-    } catch (error) {
-      console.error("Error fetching history:", error);
-      setMessage({ type: "error", text: "❌ ไม่สามารถดึงข้อมูลย้อนหลังได้" });
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
   const handleSubmit = async (event) => {
     event.preventDefault();
     if (!systolic || !diastolic) {
-      setMessage({ type: "error", text: "⚠️ กรุณากรอกตัวเลขให้ครบนะ" });
+      setMessage({
+        type: "error",
+        text: "กรุณากรอกตัวเลขให้ครบทั้งสองช่องครับ",
+      });
+      setTimeout(() => setMessage({ type: "", text: "" }), 3000);
       return;
     }
     try {
@@ -395,179 +258,249 @@ const Dashboard = ({ profile, onLogout }) => {
       });
       const data = await response.json();
       if (response.ok) {
-        setMessage({ type: "success", text: "🎆 บันทึกสำเร็จ! สุขภาพดีรับปีใหม่" });
-        setSystolic(""); setDiastolic(""); setFeeling("");
-        setHistory((prev) => [data.newEntry, ...prev.filter((item) => item.id !== data.newEntry.id)]);
+        setMessage({ type: "success", text: "บันทึกข้อมูลเรียบร้อยแล้วครับ" });
+        setSystolic("");
+        setDiastolic("");
+        setFeeling("");
+        setHistory((prev) => [
+          data.newEntry,
+          ...prev.filter((item) => item.id !== data.newEntry.id),
+        ]);
         fetchStats();
+        setTimeout(() => setMessage({ type: "", text: "" }), 3000);
       } else {
-        setMessage({ type: "error", text: data.message || "❌ เกิดข้อผิดพลาด" });
+        setMessage({ type: "error", text: "เกิดข้อผิดพลาดในการบันทึก" });
       }
     } catch (err) {
-      setMessage({ type: "error", text: "❌ ส่งข้อมูลไม่สำเร็จ" });
+      setMessage({
+        type: "error",
+        text: "บันทึกไม่ได้ ตรวจสอบอินเทอร์เน็ตครับ",
+      });
     }
   };
 
   const handleDelete = async (id) => {
-    if (!window.confirm("แน่ใจนะว่าจะลบข้อมูลนี้?")) return;
+    if (!window.confirm("ต้องการลบข้อมูลนี้ใช่ไหมครับ?")) return;
     try {
-      const response = await fetch(`${BACKEND_API_URL}/api/pressures/${id}`, { method: "DELETE" });
+      const response = await fetch(`${BACKEND_API_URL}/api/pressures/${id}`, {
+        method: "DELETE",
+      });
       if (response.ok) {
         setHistory((prev) => prev.filter((item) => item.id !== id));
-        setMessage({ type: "success", text: "🗑️ ลบทิ้งเรียบร้อย" });
         fetchStats();
       }
     } catch (err) {
-      setMessage({ type: "error", text: "❌ ลบไม่ได้" });
+      alert("ลบข้อมูลไม่ได้ครับ");
     }
   };
 
-  const chartData = [...history].map((item) => ({ ...item, date: item.date })).reverse();
+  const chartData = [...history]
+    .map((item) => ({ ...item, date: item.date }))
+    .reverse();
 
   return (
-    <div className="flex flex-col items-center justify-start min-h-screen pt-12 p-4 font-Kanit bg-gray-50 relative overflow-hidden">
+    <div className="min-h-screen bg-slate-50 font-Kanit pb-10">
       <GlobalStyles />
-      <ConfettiOverlay count={20} />
-      <div className="absolute inset-0 bg-gold-pattern z-0 pointer-events-none"></div>
-      
-      {/* Main Card Container */}
-      <div className="bg-white/90 backdrop-blur-xl p-6 sm:p-8 rounded-[2rem] shadow-2xl w-full max-w-2xl text-center border-t-8 border-yellow-400 relative z-10">
-        
-        {/* Header Profile */}
-        <div className="flex justify-between items-center mb-8 pb-4 border-b border-gray-100">
-           <div className="text-left">
-              <span className="block text-yellow-600 text-[10px] font-bold uppercase tracking-widest">Active User</span>
-              <span className="text-xl font-bold text-gray-800 flex items-center gap-2">
-                 {profile.emoji} {profile.name}
-              </span>
-           </div>
-           <button onClick={onLogout} className="text-xs font-semibold text-gray-500 hover:text-red-500 bg-gray-100 px-4 py-2 rounded-full transition-colors border border-transparent hover:border-red-200">
-             Logout 🚪
-           </button>
+
+      {/* 🟢 Header */}
+      <div className="bg-blue-600 text-white p-4 shadow-md sticky top-0 z-20 flex justify-between items-center">
+        <div className="flex items-center gap-3">
+          <div className="text-3xl bg-white text-blue-600 rounded-full w-12 h-12 flex items-center justify-center">
+            {profile.emoji}
+          </div>
+          <div>
+            <div className="text-sm opacity-80">ผู้ใช้งานปัจจุบัน</div>
+            <div className="text-xl font-bold">{profile.name}</div>
+          </div>
         </div>
+        <button
+          onClick={onLogout}
+          className="px-4 py-2 bg-blue-700 hover:bg-blue-800 rounded-xl text-lg transition-colors"
+        >
+          เปลี่ยนผู้ใช้
+        </button>
+      </div>
 
-        <h1 className="text-3xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-yellow-600 to-yellow-800 mb-6 drop-shadow-sm flex items-center justify-center gap-2">
-          🎯 Health Goals 2026
-        </h1>
-
+      <div className="max-w-xl mx-auto p-4 mt-4">
         <StatsDisplay stats={stats} isLoading={isStatsLoading} />
 
-        {/* Input Form Area */}
-        <div className="bg-gradient-to-b from-gray-50 to-white p-6 rounded-2xl border border-gray-200 shadow-inner relative mb-8">
-            <div className="absolute -top-3 left-4 bg-gray-800 text-yellow-400 px-4 py-1 rounded-full text-xs font-bold shadow-lg flex items-center gap-1">
-               <span>✏️</span> New Entry
-            </div>
+        {/* 📝 Form Section */}
+        <div className="bg-white p-6 rounded-3xl shadow-sm border border-gray-200 mb-6">
+          <h2 className="text-2xl font-bold text-gray-800 mb-6 flex items-center gap-2">
+            <span className="text-blue-500">➕</span> เพิ่มข้อมูลวันนี้
+          </h2>
 
-            <form onSubmit={handleSubmit} className="space-y-4 mt-2">
+          <form onSubmit={handleSubmit} className="space-y-6">
             <div className="grid grid-cols-2 gap-4">
-                <div className="relative">
-                    <label className="text-xs text-gray-500 mb-1 block text-left pl-1 uppercase font-semibold">Systolic (บน)</label>
-                    <input
-                        type="number"
-                        placeholder="120"
-                        value={systolic}
-                        onChange={(e) => setSystolic(e.target.value)}
-                        className="w-full p-3 border-2 border-gray-100 rounded-xl focus:border-yellow-400 focus:ring-4 focus:ring-yellow-100 focus:outline-none text-center text-xl font-bold text-gray-800 placeholder-gray-300 bg-white transition-all"
-                    />
-                </div>
-                <div className="relative">
-                    <label className="text-xs text-gray-500 mb-1 block text-left pl-1 uppercase font-semibold">Diastolic (ล่าง)</label>
-                    <input
-                        type="number"
-                        placeholder="80"
-                        value={diastolic}
-                        onChange={(e) => setDiastolic(e.target.value)}
-                        className="w-full p-3 border-2 border-gray-100 rounded-xl focus:border-blue-400 focus:ring-4 focus:ring-blue-100 focus:outline-none text-center text-xl font-bold text-gray-800 placeholder-gray-300 bg-white transition-all"
-                    />
-                </div>
+              <div>
+                <label className="block text-lg font-bold text-gray-700 mb-2">
+                  ค่าบน (SYS)
+                </label>
+                <input
+                  type="number"
+                  inputMode="numeric"
+                  pattern="[0-9]*"
+                  placeholder="เช่น 120"
+                  value={systolic}
+                  onChange={(e) => setSystolic(e.target.value)}
+                  className="w-full p-4 border-2 border-gray-300 rounded-2xl focus:border-blue-500 focus:ring-4 focus:ring-blue-100 text-center text-4xl font-bold text-gray-800"
+                />
+              </div>
+              <div>
+                <label className="block text-lg font-bold text-gray-700 mb-2">
+                  ค่าล่าง (DIA)
+                </label>
+                <input
+                  type="number"
+                  inputMode="numeric"
+                  pattern="[0-9]*"
+                  placeholder="เช่น 80"
+                  value={diastolic}
+                  onChange={(e) => setDiastolic(e.target.value)}
+                  className="w-full p-4 border-2 border-gray-300 rounded-2xl focus:border-blue-500 focus:ring-4 focus:ring-blue-100 text-center text-4xl font-bold text-gray-800"
+                />
+              </div>
             </div>
 
-            <select
+            <div>
+              <label className="block text-lg font-bold text-gray-700 mb-2">
+                อาการเบื้องต้น (ถ้ามี)
+              </label>
+              <select
                 value={feeling}
                 onChange={(e) => setFeeling(e.target.value)}
-                className="w-full p-3 border-2 border-gray-100 rounded-xl text-gray-700 focus:border-purple-400 focus:ring-2 focus:ring-purple-100 focus:outline-none bg-white transition-all"
-            >
-                <option value="">-- ความรู้สึกวันนี้ 🎇 --</option>
-                <option value="สดชื่น">😎 สดชื่น (Ready for 2026)</option>
-                <option value="ปกติ">🙂 ปกติ</option>
-                <option value="ตึงเครียด">🤯 ตึงเครียด/งานหนัก</option>
-                <option value="แฮงค์/เพลีย">🥴 เพลีย</option>
-                <option value="ไม่สบาย">🤒 ไม่สบาย</option>
-            </select>
+                className="w-full p-4 border-2 border-gray-300 rounded-2xl text-xl text-gray-700 focus:border-blue-500 bg-white"
+              >
+                <option value="">-- เลือกอาการ --</option>
+                <option value="ปกติ">😊 ปกติดี</option>
+                <option value="ปวดหัว">🤕 ปวดหัว / มึนงง</option>
+                <option value="ใจสั่น">💓 อ่อนเพลีย / ใจสั่น</option>
+              </select>
+            </div>
 
             <button
-                type="submit"
-                className="w-full bg-gradient-to-r from-gray-900 to-gray-700 text-yellow-400 py-3 rounded-xl hover:shadow-lg hover:shadow-yellow-500/20 transition-all font-bold text-lg border border-gray-800 mt-2 active:scale-95"
+              type="submit"
+              className="w-full bg-blue-600 text-white py-4 rounded-2xl hover:bg-blue-700 active:bg-blue-800 transition-all font-bold text-2xl shadow-lg"
             >
-                บันทึกข้อมูล 🚀
+              บันทึกข้อมูล
             </button>
-            </form>
+          </form>
+
+          {message.text && (
+            <div
+              className={`mt-6 p-4 rounded-2xl text-xl text-center font-bold ${
+                message.type === "success"
+                  ? "bg-green-100 text-green-700"
+                  : "bg-red-100 text-red-700"
+              }`}
+            >
+              {message.text}
+            </div>
+          )}
         </div>
 
-        {/* Message Box */}
-        {message.text && (
-          <div className={`mb-6 p-4 rounded-xl font-medium flex items-center justify-center gap-2 animate-pulse ${
-              message.type === "success" ? "bg-green-50 text-green-700 border border-green-200" : "bg-red-50 text-red-700 border border-red-200"
-            }`}>
-            <span>{message.type === "success" ? "✅" : "❌"}</span>
-            {message.text}
-          </div>
-        )}
-
-        {/* Chart Section */}
+        {/* 📈 Chart Section */}
         {history.length > 0 && (
-          <div className="mb-8">
-            <h2 className="text-lg font-bold text-gray-700 mb-4 flex items-center gap-2">
-              <span className="text-yellow-500">📈</span> Trends
+          <div className="bg-white p-6 rounded-3xl shadow-sm border border-gray-200 mb-6">
+            <h2 className="text-xl font-bold text-gray-800 mb-4">
+              กราฟความดันย้อนหลัง
             </h2>
-            <div className="p-2 bg-white rounded-2xl border border-gray-100 shadow-sm">
-              <ResponsiveContainer width="100%" height={250}>
+            <div className="h-48 w-full">
+              <ResponsiveContainer width="100%" height="100%">
                 <LineChart data={chartData}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#f3f4f6" />
-                  <XAxis dataKey="date" stroke="#9ca3af" fontSize={10} tickMargin={10} />
-                  <YAxis domain={[50, 180]} stroke="#9ca3af" fontSize={10} />
-                  <Tooltip 
-                    contentStyle={{ backgroundColor: '#1f2937', color: '#fff', borderRadius: '12px', border: 'none', boxShadow: '0 10px 15px -3px rgba(0, 0, 0, 0.1)' }}
+                  <CartesianGrid
+                    strokeDasharray="3 3"
+                    vertical={false}
+                    stroke="#e5e7eb"
                   />
-                  <Line type="monotone" dataKey="systolic" stroke="#eab308" strokeWidth={3} dot={{ r: 4, fill: '#eab308', strokeWidth: 2, stroke: '#fff' }} activeDot={{ r: 6 }} />
-                  <Line type="monotone" dataKey="diastolic" stroke="#3b82f6" strokeWidth={3} dot={{ r: 4, fill: '#3b82f6', strokeWidth: 2, stroke: '#fff' }} activeDot={{ r: 6 }} />
+                  <XAxis dataKey="date" hide={true} />
+                  <YAxis
+                    domain={[60, 180]}
+                    width={30}
+                    fontSize={14}
+                    stroke="#9ca3af"
+                  />
+                  <Tooltip
+                    contentStyle={{ fontSize: "18px", borderRadius: "12px" }}
+                  />
+                  <Line
+                    type="monotone"
+                    dataKey="systolic"
+                    stroke="#ef4444"
+                    strokeWidth={4}
+                    dot={{ r: 5 }}
+                  />
+                  <Line
+                    type="monotone"
+                    dataKey="diastolic"
+                    stroke="#3b82f6"
+                    strokeWidth={4}
+                    dot={{ r: 5 }}
+                  />
                 </LineChart>
               </ResponsiveContainer>
             </div>
+            <div className="flex justify-center gap-6 mt-2 text-lg">
+              <span className="text-red-500 font-bold">● ค่าบน</span>
+              <span className="text-blue-500 font-bold">● ค่าล่าง</span>
+            </div>
           </div>
         )}
 
-        {/* History List */}
-        <div className="text-left">
-          <h2 className="text-lg font-bold text-gray-700 mb-4 pl-2 border-l-4 border-yellow-400">
-            🗓️ ประวัติ (History)
+        {/* 📜 History List */}
+        <div>
+          <h2 className="text-2xl font-bold text-gray-800 mb-4 px-2">
+            ประวัติการบันทึก
           </h2>
-          
           {history.length > 0 ? (
             <ul className="space-y-3">
               {history.map((item) => (
-                <li key={item.id} className="group bg-white border border-gray-100 rounded-xl p-3 flex justify-between items-center shadow-sm hover:shadow-md hover:border-yellow-300 transition-all">
+                <li
+                  key={item.id}
+                  className="bg-white p-4 rounded-2xl shadow-sm border border-gray-100 flex justify-between items-center"
+                >
                   <div className="flex items-center gap-4">
-                    <div className="flex flex-col items-center justify-center bg-gray-50 text-gray-500 text-[10px] font-bold w-12 h-12 rounded-lg border border-gray-200">
-                        <span>{item.date.split(' ')[0].split('/')[0]}</span>
-                        <span className="text-xs text-gray-800">{item.date.split(' ')[0].split('/')[1]}</span>
+                    <div className="bg-gray-100 px-3 py-2 rounded-xl text-center">
+                      <div className="text-sm text-gray-500">
+                        {item.date.split(" ")[0]}
+                      </div>
+                      <div className="text-lg font-bold text-gray-700">
+                        {item.date.split(" ")[1].slice(0, 5)}
+                      </div>
                     </div>
-                    <div className="flex flex-col">
-                        <span className="font-bold text-gray-800 text-xl leading-none font-Kanit tracking-tight">
-                        {item.systolic} <span className="text-gray-300 text-base">/</span> {item.diastolic}
+                    <div>
+                      <div className="text-3xl font-bold text-gray-800">
+                        <span
+                          className={item.systolic > 130 ? "text-red-500" : ""}
+                        >
+                          {item.systolic}
                         </span>
-                        {item.feeling && <span className="text-xs text-gray-400 mt-1 flex items-center gap-1">📝 {item.feeling}</span>}
+                        <span className="text-gray-300 mx-1">/</span>
+                        <span
+                          className={item.diastolic > 85 ? "text-red-500" : ""}
+                        >
+                          {item.diastolic}
+                        </span>
+                      </div>
+                      {item.feeling && (
+                        <div className="text-lg text-gray-500 mt-1">
+                          อาการ: {item.feeling}
+                        </div>
+                      )}
                     </div>
                   </div>
-                  <button onClick={() => handleDelete(item.id)} className="w-8 h-8 flex items-center justify-center rounded-full bg-transparent text-gray-300 hover:bg-red-50 hover:text-red-500 transition-all">
-                    ✕
+                  <button
+                    onClick={() => handleDelete(item.id)}
+                    className="w-12 h-12 flex items-center justify-center rounded-xl bg-red-50 text-red-500 hover:bg-red-100 text-xl transition-all"
+                  >
+                    ลบ
                   </button>
                 </li>
               ))}
             </ul>
           ) : (
-            <div className="text-center py-10 bg-gray-50 rounded-xl border-2 border-dashed border-gray-200">
-                <div className="text-4xl grayscale opacity-30 mb-2">🎈</div>
-                <p className="text-gray-400">เริ่มบันทึกสุขภาพต้อนรับปีใหม่กัน!</p>
+            <div className="text-center py-10 text-gray-400 text-lg">
+              ยังไม่มีข้อมูล
             </div>
           )}
         </div>
@@ -576,8 +509,8 @@ const Dashboard = ({ profile, onLogout }) => {
   );
 };
 
-// --- 👇 App หลัก ---
-function ChristmasHealthApp() {
+// --- 🚀 Main App ---
+function HealthTrackApp() {
   const [loggedInProfile, setLoggedInProfile] = useState(null);
   const [backendStatus, setBackendStatus] = useState("checking");
   const BACKEND_API_URL = "https://pmi-project.onrender.com";
@@ -593,7 +526,9 @@ function ChristmasHealthApp() {
     }
   };
 
-  useEffect(() => { checkBackendStatus(); }, []);
+  useEffect(() => {
+    checkBackendStatus();
+  }, []);
 
   useEffect(() => {
     const stored = localStorage.getItem("pmiProfile");
@@ -605,14 +540,14 @@ function ChristmasHealthApp() {
     localStorage.setItem("pmiProfile", JSON.stringify(profile));
   };
 
-  const handleLogout = (e) => {
-    e.preventDefault();
+  const handleLogout = () => {
     setLoggedInProfile(null);
     localStorage.removeItem("pmiProfile");
   };
 
   if (backendStatus === "checking") return <BackendLoadingScreen />;
-  if (backendStatus === "error") return <BackendErrorScreen onRetry={checkBackendStatus} />;
+  if (backendStatus === "error")
+    return <BackendErrorScreen onRetry={checkBackendStatus} />;
 
   return loggedInProfile ? (
     <Dashboard profile={loggedInProfile} onLogout={handleLogout} />
@@ -621,4 +556,4 @@ function ChristmasHealthApp() {
   );
 }
 
-export default ChristmasHealthApp;
+export default HealthTrackApp;

@@ -1,8 +1,7 @@
 const express = require('express');
 const admin = require('firebase-admin');
 const cors = require('cors');
-// 👈 [ลบ] URLSearchParams (Discord ไม่ได้ใช้)
-// const { URLSearchParams } = require('url'); 
+
 
 const app = express();
 
