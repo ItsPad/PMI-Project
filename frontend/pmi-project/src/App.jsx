@@ -9,90 +9,96 @@ import {
   ResponsiveContainer,
 } from "recharts";
 
-// --- 🌐 Global Styles ---
+// --- 🌐 Global Styles & Cuteness ---
 const GlobalStyles = () => (
   <style>{`
-    @import url('https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600&display=swap');
+    @import url('https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700&display=swap');
     .font-Kanit { font-family: 'Kanit', sans-serif; }
     
-    /* ซ่อนลูกศรขึ้นลงในช่อง input number เพื่อความสะอาดตา */
+    /* ซ่อนลูกศรขึ้นลงในช่อง input number */
     input[type=number]::-webkit-inner-spin-button, 
     input[type=number]::-webkit-outer-spin-button { 
       -webkit-appearance: none; 
       margin: 0; 
     }
+
+    /* พื้นหลังลายจุดน่ารักๆ แบบบางเบา */
+    .bg-polka {
+      background-image: radial-gradient(#10b981 1px, transparent 1px);
+      background-size: 20px 20px;
+      background-color: #f8fafc;
+    }
   `}</style>
 );
 
-// --- ⏳ Loading Screen (ธีมสุขภาพ) ---
+// --- 🍵 Loading Screen (น่ารัก นุ่มฟู) ---
 const BackendLoadingScreen = () => (
-  <div className="flex flex-col items-center justify-center min-h-screen bg-blue-50 text-blue-900 p-4 font-Kanit">
+  <div className="flex flex-col items-center justify-center min-h-screen bg-emerald-50 text-emerald-900 p-4 font-Kanit bg-polka">
     <GlobalStyles />
-    <div className="bg-white p-10 rounded-3xl shadow-xl border border-blue-100 text-center max-w-sm w-full">
-      <div className="text-7xl mb-6 animate-pulse">🩺</div>
-      <div className="w-16 h-16 border-4 border-blue-100 border-t-blue-500 rounded-full animate-spin mx-auto mb-6"></div>
-      <h1 className="text-2xl font-bold mb-2">กำลังเตรียมข้อมูล...</h1>
-      <p className="text-gray-500 text-lg">โปรดรอสักครู่</p>
+    <div className="bg-white/90 backdrop-blur-sm p-12 rounded-[3rem] shadow-xl shadow-emerald-200/50 border-4 border-white text-center max-w-sm w-full">
+      <div className="text-7xl mb-6 animate-bounce">🥑</div>
+      <div className="w-16 h-16 border-4 border-emerald-100 border-t-emerald-400 rounded-full animate-spin mx-auto mb-6"></div>
+      <h1 className="text-2xl font-bold mb-2 text-emerald-700">กำลังเตรียมสมุดจด...</h1>
+      <p className="text-emerald-500 font-medium">รอแป๊บนึงนะจ๊ะ 💚</p>
     </div>
   </div>
 );
 
 // --- ❌ Error Screen ---
 const BackendErrorScreen = ({ onRetry }) => (
-  <div className="flex flex-col items-center justify-center min-h-screen bg-red-50 text-gray-800 p-4 font-Kanit">
+  <div className="flex flex-col items-center justify-center min-h-screen bg-rose-50 p-4 font-Kanit">
     <GlobalStyles />
-    <div className="bg-white p-10 rounded-3xl shadow-xl text-center max-w-sm w-full border border-red-200">
-      <div className="text-7xl mb-4">📶</div>
-      <h1 className="text-3xl font-bold mb-2 text-red-600">เชื่อมต่อไม่ได้</h1>
-      <p className="text-gray-600 mb-8 text-lg">
-        รบกวนตรวจสอบอินเทอร์เน็ต
-        <br />
-        แล้วลองใหม่อีกครั้งนะครับ
+    <div className="bg-white p-12 rounded-[3rem] shadow-xl border-4 border-white text-center max-w-sm w-full">
+      <div className="text-7xl mb-4">🥺</div>
+      <h1 className="text-3xl font-bold mb-2 text-rose-500">สะดุดนิดหน่อย</h1>
+      <p className="text-gray-500 mb-8 font-medium">
+        ดูเหมือนเน็ตจะหลุด<br/>ลองเชื่อมต่อใหม่อีกทีน้า
       </p>
       <button
         onClick={onRetry}
-        className="w-full py-4 bg-red-500 hover:bg-red-600 text-white rounded-2xl font-bold text-xl shadow-lg active:scale-95 transition-all"
+        className="w-full py-4 bg-emerald-400 hover:bg-emerald-500 text-white rounded-[2rem] font-bold text-xl shadow-lg shadow-emerald-200 active:scale-95 transition-all"
       >
-        ลองใหม่อีกครั้ง
+        ลองใหม่อีกครั้ง 🔄
       </button>
     </div>
   </div>
 );
 
-// --- 👥 Profile Selection ---
+// --- 👥 Profile Selection (📌 ปรับแก้ให้ตรงกับ Backend Map) ---
 const ProfileSelection = ({ onSelectProfile }) => {
+  // ID ต้องตรงกับ Key ใน backend: Nuch, Manun, Pong, Pad
   const profiles = [
-    { id: "Pad", name: "ปัด", emoji: "👨🏻", role: "ลูกชาย" },
-    { id: "Mom", name: "คุณแม่", emoji: "👩🏻‍🦳", role: "ผู้ใช้งานหลัก" },
-    { id: "Dad", name: "คุณพ่อ", emoji: "👨🏻‍🦳", role: "ผู้ใช้งาน" },
+    { id: "Nuch", name: "คุณนุช", emoji: "👩🏻‍🦳", role: "นางเอกของบ้าน" },
+    { id: "Manun", name: "คุณมนูญ", emoji: "👨🏻‍🦳", role: "พระเอกของบ้าน" },
+    { id: "Pong", name: "คุณป้อง", emoji: "👨🏻", role: "สมาชิกครอบครัว" },
+    { id: "Pad", name: "คุณปัด", emoji: "🧑🏻", role: "คนทำแอปสุดเก่ง" },
   ];
 
   return (
-    <div className="flex flex-col items-center justify-center min-h-screen bg-slate-100 text-gray-800 p-4 font-Kanit">
+    <div className="flex flex-col items-center justify-center min-h-screen bg-polka p-4 font-Kanit">
       <GlobalStyles />
-      <div className="w-full max-w-md">
-        <h1 className="text-4xl font-bold mb-2 text-blue-700 text-center">
-          สมุดบันทึกความดัน
-        </h1>
-        <h2 className="text-xl mb-8 text-gray-600 text-center">
-          เลือกผู้ใช้งานเพื่อเริ่มต้น
-        </h2>
+      <div className="w-full max-w-md mt-[-10vh]">
+        <div className="text-center mb-10">
+          <div className="text-6xl mb-4">📖🌿</div>
+          <h1 className="text-4xl font-bold mb-2 text-emerald-600 drop-shadow-sm">สมุดสุขภาพ</h1>
+          <h2 className="text-lg text-emerald-500 font-medium">เลือกคนเก่งที่จะจดความดันวันนี้เลย!</h2>
+        </div>
 
         <div className="flex flex-col gap-4">
           {profiles.map((profile) => (
             <button
               key={profile.id}
               onClick={() => onSelectProfile(profile)}
-              className="flex items-center p-4 bg-white rounded-2xl shadow-sm hover:shadow-md border-2 border-transparent hover:border-blue-400 transition-all active:bg-blue-50 text-left"
+              className="group flex items-center p-4 bg-white rounded-[2.5rem] shadow-sm hover:shadow-xl hover:shadow-emerald-100 border-4 border-white hover:border-emerald-200 transition-all active:scale-95 text-left overflow-hidden relative"
             >
-              <div className="text-5xl bg-blue-50 w-20 h-20 rounded-full flex items-center justify-center mr-4 shrink-0">
+              <div className="absolute top-0 right-0 w-24 h-24 bg-emerald-50 rounded-bl-full -z-10 group-hover:bg-emerald-100 transition-colors"></div>
+              
+              <div className="text-5xl bg-emerald-100 group-hover:bg-white w-20 h-20 rounded-full flex items-center justify-center mr-5 shrink-0 shadow-inner transition-colors">
                 {profile.emoji}
               </div>
               <div>
-                <div className="text-2xl font-bold text-gray-800">
-                  {profile.name}
-                </div>
-                <div className="text-lg text-gray-500">{profile.role}</div>
+                <div className="text-2xl font-bold text-gray-700">{profile.name}</div>
+                <div className="text-base text-emerald-500 font-medium">{profile.role}</div>
               </div>
             </button>
           ))}
@@ -104,59 +110,44 @@ const ProfileSelection = ({ onSelectProfile }) => {
 
 // --- 📊 Stats Display ---
 const StatsDisplay = ({ stats, isLoading }) => {
-  const cardStyle =
-    "mb-6 p-6 bg-white border border-gray-200 rounded-3xl text-center shadow-sm";
-
+  const cardStyle = "mb-6 p-6 bg-white border-4 border-white rounded-[2.5rem] text-center shadow-lg shadow-emerald-100/50 relative overflow-hidden";
+  
   if (isLoading) {
-    return (
-      <div className={cardStyle}>
-        <p className="text-xl text-gray-500 animate-pulse">
-          กำลังคำนวณค่าเฉลี่ย...
-        </p>
-      </div>
-    );
+    return <div className={cardStyle}><p className="text-emerald-400 font-medium animate-pulse">กำลังคิดเลขให้จ้า... 🧮</p></div>;
   }
 
   if (stats.count === 0) {
     return (
       <div className={cardStyle}>
-        <div className="text-4xl mb-2">📝</div>
-        <p className="text-xl text-gray-600">
-          ยังไม่มีข้อมูลของวันนี้ เริ่มบันทึกได้เลยครับ
-        </p>
+        <div className="text-5xl mb-3">🌱</div>
+        <p className="text-lg text-emerald-600 font-medium">วันนี้ยังไม่ได้จดเลย มาเริ่มกันเถอะ!</p>
       </div>
     );
   }
 
-  let colorClass = "text-green-600";
-  let bgBadge = "bg-green-100";
-  let icon = "✅";
+  let colorClass = "text-emerald-500";
+  let bgBadge = "bg-emerald-100";
+  let icon = "🌟";
 
-  if (stats.assessment.includes("สูง")) {
-    colorClass = "text-red-600";
-    bgBadge = "bg-red-100";
-    icon = "⚠️";
-  } else if (stats.assessment.includes("ต่ำ")) {
-    colorClass = "text-blue-600";
-    bgBadge = "bg-blue-100";
-    icon = "🔽";
+  if (stats.assessment.includes("สูง")) { 
+    colorClass = "text-rose-500"; 
+    bgBadge = "bg-rose-100";
+    icon = "🚨";
+  } else if (stats.assessment.includes("ต่ำ")) { 
+    colorClass = "text-sky-500"; 
+    bgBadge = "bg-sky-100";
+    icon = "❄️"; 
   }
 
   return (
     <div className={cardStyle}>
-      <h2 className="text-gray-500 text-lg mb-2">ค่าเฉลี่ยความดันล่าสุด</h2>
-      <div className="flex items-baseline justify-center gap-2 mb-4">
-        <span className={`text-6xl font-bold ${colorClass}`}>
-          {stats.avgSys}
-        </span>
-        <span className="text-4xl text-gray-400">/</span>
-        <span className={`text-6xl font-bold ${colorClass}`}>
-          {stats.avgDia}
-        </span>
+      <h2 className="text-emerald-400 font-bold mb-3 uppercase tracking-wide">ค่าเฉลี่ยความดันล่าสุด</h2>
+      <div className="flex items-baseline justify-center gap-3 mb-5">
+        <span className={`text-6xl font-black ${colorClass}`}>{stats.avgSys}</span>
+        <span className="text-4xl text-emerald-200 font-light">/</span>
+        <span className={`text-6xl font-black ${colorClass}`}>{stats.avgDia}</span>
       </div>
-      <div
-        className={`inline-flex items-center gap-2 px-6 py-3 rounded-full ${bgBadge} ${colorClass} font-bold text-xl`}
-      >
+      <div className={`inline-flex items-center gap-2 px-6 py-2 rounded-full ${bgBadge} ${colorClass} font-bold text-lg shadow-sm`}>
         <span>{icon}</span>
         <span>{stats.assessment}</span>
       </div>
@@ -166,10 +157,10 @@ const StatsDisplay = ({ stats, isLoading }) => {
 
 const getPressureAssessment = (sys, dia) => {
   if (sys === 0 || dia === 0) return "";
-  if (sys < 90 || dia < 60) return "ความดันต่ำ";
-  if (sys > 140 || dia > 90) return "ความดันสูง (ควรพักผ่อน)";
-  if (sys >= 130 || dia >= 85) return "เริ่มสูง (คอยเฝ้าระวัง)";
-  return "ความดันปกติ";
+  if (sys < 90 || dia < 60) return "ความดันค่อนข้างต่ำ";
+  if (sys > 140 || dia > 90) return "ความดันสูง (พักผ่อนเยอะๆน้า)";
+  if (sys >= 130 || dia >= 85) return "เริ่มสูงนิดนึง";
+  return "ปกติดีเยี่ยม เก่งมาก!";
 };
 
 // --- 📋 Dashboard ---
@@ -180,68 +171,41 @@ const Dashboard = ({ profile, onLogout }) => {
   const [message, setMessage] = useState({ type: "", text: "" });
   const [history, setHistory] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
-  const [stats, setStats] = useState({
-    avgSys: 0,
-    avgDia: 0,
-    count: 0,
-    assessment: "",
-  });
+  const [stats, setStats] = useState({ avgSys: 0, avgDia: 0, count: 0, assessment: "" });
   const [isStatsLoading, setIsStatsLoading] = useState(true);
 
   const BACKEND_API_URL = "https://pmi-project.onrender.com";
 
   const fetchStats = async () => {
-    /* Logic เดิม */
     setIsStatsLoading(true);
     try {
-      const response = await fetch(
-        `${BACKEND_API_URL}/api/stats/${profile.id}`,
-      );
-      if (!response.ok) throw new Error("Failed to fetch stats");
+      const response = await fetch(`${BACKEND_API_URL}/api/stats/${profile.id}`);
+      if (!response.ok) throw new Error("Failed");
       const data = await response.json();
       setStats({
-        avgSys: data.avgSys,
-        avgDia: data.avgDia,
-        count: data.count,
+        avgSys: data.avgSys, avgDia: data.avgDia, count: data.count,
         assessment: getPressureAssessment(data.avgSys, data.avgDia),
       });
-    } catch (error) {
-      console.error(error);
-    } finally {
-      setIsStatsLoading(false);
-    }
+    } catch (error) { console.error(error); } finally { setIsStatsLoading(false); }
   };
 
   const fetchHistory = async () => {
-    /* Logic เดิม */
-    setIsLoading(true);
-    setMessage({ type: "", text: "" });
+    setIsLoading(true); setMessage({ type: "", text: "" });
     try {
-      const response = await fetch(
-        `${BACKEND_API_URL}/api/pressures/${profile.id}`,
-      );
+      const response = await fetch(`${BACKEND_API_URL}/api/pressures/${profile.id}`);
       if (!response.ok) throw new Error("Error");
       const data = await response.json();
       setHistory(data);
-    } catch (error) {
-      setMessage({ type: "error", text: "ดึงข้อมูลไม่ได้ ลองใหม่อีกครั้ง" });
-    } finally {
-      setIsLoading(false);
-    }
+    } catch (error) { setMessage({ type: "error", text: "ดึงข้อมูลไม่ได้ง่ะ 🥺" }); } 
+    finally { setIsLoading(false); }
   };
 
-  useEffect(() => {
-    fetchHistory();
-    fetchStats();
-  }, [profile.id]);
+  useEffect(() => { fetchHistory(); fetchStats(); }, [profile.id]);
 
   const handleSubmit = async (event) => {
     event.preventDefault();
     if (!systolic || !diastolic) {
-      setMessage({
-        type: "error",
-        text: "กรุณากรอกตัวเลขให้ครบทั้งสองช่องครับ",
-      });
+      setMessage({ type: "error", text: "กรอกตัวเลขให้ครบ 2 ช่องด้วยน้า ✌️" });
       setTimeout(() => setMessage({ type: "", text: "" }), 3000);
       return;
     }
@@ -250,92 +214,69 @@ const Dashboard = ({ profile, onLogout }) => {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          userId: profile.id,
-          systolic: parseInt(systolic),
-          diastolic: parseInt(diastolic),
-          feeling: feeling || null,
+          userId: profile.id, systolic: parseInt(systolic), diastolic: parseInt(diastolic), feeling: feeling || null,
         }),
       });
       const data = await response.json();
       if (response.ok) {
-        setMessage({ type: "success", text: "บันทึกข้อมูลเรียบร้อยแล้วครับ" });
-        setSystolic("");
-        setDiastolic("");
-        setFeeling("");
-        setHistory((prev) => [
-          data.newEntry,
-          ...prev.filter((item) => item.id !== data.newEntry.id),
-        ]);
+        setMessage({ type: "success", text: "บันทึกเรียบร้อย เก่งมากเลย! 💚" });
+        setSystolic(""); setDiastolic(""); setFeeling("");
+        setHistory((prev) => [data.newEntry, ...prev.filter((item) => item.id !== data.newEntry.id)]);
         fetchStats();
         setTimeout(() => setMessage({ type: "", text: "" }), 3000);
       } else {
         setMessage({ type: "error", text: "เกิดข้อผิดพลาดในการบันทึก" });
       }
-    } catch (err) {
-      setMessage({
-        type: "error",
-        text: "บันทึกไม่ได้ ตรวจสอบอินเทอร์เน็ตครับ",
-      });
-    }
+    } catch (err) { setMessage({ type: "error", text: "บันทึกไม่ได้ เช็คเน็ตนิดนึงน้า 📶" }); }
   };
 
   const handleDelete = async (id) => {
-    if (!window.confirm("ต้องการลบข้อมูลนี้ใช่ไหมครับ?")) return;
+    if (!window.confirm("ลบอันนี้ทิ้งใช่ไหมคะ? 🗑️")) return;
     try {
-      const response = await fetch(`${BACKEND_API_URL}/api/pressures/${id}`, {
-        method: "DELETE",
-      });
+      const response = await fetch(`${BACKEND_API_URL}/api/pressures/${id}`, { method: "DELETE" });
       if (response.ok) {
         setHistory((prev) => prev.filter((item) => item.id !== id));
         fetchStats();
       }
-    } catch (err) {
-      alert("ลบข้อมูลไม่ได้ครับ");
-    }
+    } catch (err) { alert("ลบข้อมูลไม่ได้ค่ะ"); }
   };
 
-  const chartData = [...history]
-    .map((item) => ({ ...item, date: item.date }))
-    .reverse();
+  const chartData = [...history].map((item) => ({ ...item, date: item.date })).reverse();
 
   return (
-    <div className="min-h-screen bg-slate-50 font-Kanit pb-10">
+    <div className="min-h-screen bg-polka font-Kanit pb-10">
       <GlobalStyles />
-
-      {/* 🟢 Header */}
-      <div className="bg-blue-600 text-white p-4 shadow-md sticky top-0 z-20 flex justify-between items-center">
+      
+      {/* 🌿 Header แบบมินิมอล */}
+      <div className="bg-white/80 backdrop-blur-md p-4 shadow-sm sticky top-0 z-20 flex justify-between items-center rounded-b-[2rem] border-b border-emerald-50">
         <div className="flex items-center gap-3">
-          <div className="text-3xl bg-white text-blue-600 rounded-full w-12 h-12 flex items-center justify-center">
+          <div className="text-3xl bg-emerald-100 rounded-full w-12 h-12 flex items-center justify-center border-2 border-white shadow-sm">
             {profile.emoji}
           </div>
           <div>
-            <div className="text-sm opacity-80">ผู้ใช้งานปัจจุบัน</div>
-            <div className="text-xl font-bold">{profile.name}</div>
+            <div className="text-xs text-emerald-500 font-bold">สวัสดีจ้า 🍵</div>
+            <div className="text-xl font-bold text-gray-700">{profile.name}</div>
           </div>
         </div>
-        <button
-          onClick={onLogout}
-          className="px-4 py-2 bg-blue-700 hover:bg-blue-800 rounded-xl text-lg transition-colors"
-        >
-          เปลี่ยนผู้ใช้
+        <button onClick={onLogout} className="w-10 h-10 bg-emerald-50 hover:bg-rose-50 text-emerald-600 hover:text-rose-500 rounded-full flex items-center justify-center transition-colors font-bold shadow-inner">
+          ✕
         </button>
       </div>
 
-      <div className="max-w-xl mx-auto p-4 mt-4">
+      <div className="max-w-xl mx-auto p-4 mt-2">
         <StatsDisplay stats={stats} isLoading={isStatsLoading} />
 
         {/* 📝 Form Section */}
-        <div className="bg-white p-6 rounded-3xl shadow-sm border border-gray-200 mb-6">
-          <h2 className="text-2xl font-bold text-gray-800 mb-6 flex items-center gap-2">
-            <span className="text-blue-500">➕</span> เพิ่มข้อมูลวันนี้
+        <div className="bg-white p-6 sm:p-8 rounded-[2.5rem] shadow-lg shadow-emerald-100/40 border-4 border-white mb-6 relative">
+          <div className="absolute -top-4 -right-2 text-4xl transform rotate-12">🪴</div>
+          <h2 className="text-2xl font-bold text-gray-700 mb-6 flex items-center gap-2">
+            บันทึกของวันนี้ 📝
           </h2>
 
           <form onSubmit={handleSubmit} className="space-y-6">
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <label className="block text-lg font-bold text-gray-700 mb-2">
-                  ค่าบน (SYS)
-                </label>
+                <label className="block text-base font-bold text-emerald-600 mb-2 pl-2">ตัวบน (SYS)</label>
                 <input
                   type="number"
                   inputMode="numeric"
@@ -343,13 +284,11 @@ const Dashboard = ({ profile, onLogout }) => {
                   placeholder="เช่น 120"
                   value={systolic}
                   onChange={(e) => setSystolic(e.target.value)}
-                  className="w-full p-4 border-2 border-gray-300 rounded-2xl focus:border-blue-500 focus:ring-4 focus:ring-blue-100 text-center text-4xl font-bold text-gray-800"
+                  className="w-full p-4 bg-emerald-50/50 border-2 border-emerald-100 rounded-[2rem] focus:border-emerald-400 focus:bg-white focus:ring-4 focus:ring-emerald-100 text-center text-4xl font-black text-gray-700 transition-all placeholder-emerald-200"
                 />
               </div>
               <div>
-                <label className="block text-lg font-bold text-gray-700 mb-2">
-                  ค่าล่าง (DIA)
-                </label>
+                <label className="block text-base font-bold text-emerald-600 mb-2 pl-2">ตัวล่าง (DIA)</label>
                 <input
                   type="number"
                   inputMode="numeric"
@@ -357,150 +296,101 @@ const Dashboard = ({ profile, onLogout }) => {
                   placeholder="เช่น 80"
                   value={diastolic}
                   onChange={(e) => setDiastolic(e.target.value)}
-                  className="w-full p-4 border-2 border-gray-300 rounded-2xl focus:border-blue-500 focus:ring-4 focus:ring-blue-100 text-center text-4xl font-bold text-gray-800"
+                  className="w-full p-4 bg-emerald-50/50 border-2 border-emerald-100 rounded-[2rem] focus:border-emerald-400 focus:bg-white focus:ring-4 focus:ring-emerald-100 text-center text-4xl font-black text-gray-700 transition-all placeholder-emerald-200"
                 />
               </div>
             </div>
 
             <div>
-              <label className="block text-lg font-bold text-gray-700 mb-2">
-                อาการเบื้องต้น (ถ้ามี)
-              </label>
+              <label className="block text-base font-bold text-emerald-600 mb-2 pl-2">ความรู้สึกวันนี้เป็นไงบ้าง?</label>
               <select
                 value={feeling}
                 onChange={(e) => setFeeling(e.target.value)}
-                className="w-full p-4 border-2 border-gray-300 rounded-2xl text-xl text-gray-700 focus:border-blue-500 bg-white"
+                className="w-full p-4 bg-emerald-50/50 border-2 border-emerald-100 rounded-[2rem] text-lg font-medium text-gray-600 focus:border-emerald-400 focus:bg-white appearance-none"
               >
-                <option value="">-- เลือกอาการ --</option>
-                <option value="ปกติ">😊 ปกติดี</option>
-                <option value="ปวดหัว">🤕 ปวดหัว / มึนงง</option>
-                <option value="ใจสั่น">💓 อ่อนเพลีย / ใจสั่น</option>
+                <option value="">-- กดเพื่อเลือกอาการ --</option>
+                <option value="สดชื่น">🥰 สดชื่น อารมณ์ดี</option>
+                <option value="ปกติ">🙂 ปกติดีจ้า</option>
+                <option value="ปวดหัว">🤕 ปวดหัว มึนๆ</option>
+                <option value="อ่อนเพลีย">🫠 อ่อนเพลีย อยากพัก</option>
               </select>
             </div>
 
             <button
               type="submit"
-              className="w-full bg-blue-600 text-white py-4 rounded-2xl hover:bg-blue-700 active:bg-blue-800 transition-all font-bold text-2xl shadow-lg"
+              className="w-full bg-emerald-400 text-white py-4 rounded-[2rem] hover:bg-emerald-500 active:scale-95 transition-all font-bold text-2xl shadow-lg shadow-emerald-200"
             >
-              บันทึกข้อมูล
+              บันทึกเลย! ✨
             </button>
           </form>
 
           {message.text && (
-            <div
-              className={`mt-6 p-4 rounded-2xl text-xl text-center font-bold ${
-                message.type === "success"
-                  ? "bg-green-100 text-green-700"
-                  : "bg-red-100 text-red-700"
-              }`}
-            >
+            <div className={`mt-6 p-4 rounded-[1.5rem] text-lg text-center font-bold animate-bounce ${
+              message.type === "success" ? "bg-emerald-100 text-emerald-700" : "bg-rose-100 text-rose-700"
+            }`}>
               {message.text}
             </div>
           )}
         </div>
 
-        {/* 📈 Chart Section */}
+        {/* 📈 Chart Section (กราฟสีพาสเทล) */}
         {history.length > 0 && (
-          <div className="bg-white p-6 rounded-3xl shadow-sm border border-gray-200 mb-6">
-            <h2 className="text-xl font-bold text-gray-800 mb-4">
-              กราฟความดันย้อนหลัง
+          <div className="bg-white p-6 rounded-[2.5rem] shadow-sm border-4 border-white mb-6">
+            <h2 className="text-xl font-bold text-gray-700 mb-4 flex items-center gap-2">
+              <span className="text-2xl">🎢</span> เส้นทางความดัน
             </h2>
-            <div className="h-48 w-full">
+            <div className="h-48 w-full bg-gray-50/50 rounded-2xl p-2">
               <ResponsiveContainer width="100%" height="100%">
                 <LineChart data={chartData}>
-                  <CartesianGrid
-                    strokeDasharray="3 3"
-                    vertical={false}
-                    stroke="#e5e7eb"
-                  />
+                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f3f4f6" />
                   <XAxis dataKey="date" hide={true} />
-                  <YAxis
-                    domain={[60, 180]}
-                    width={30}
-                    fontSize={14}
-                    stroke="#9ca3af"
-                  />
-                  <Tooltip
-                    contentStyle={{ fontSize: "18px", borderRadius: "12px" }}
-                  />
-                  <Line
-                    type="monotone"
-                    dataKey="systolic"
-                    stroke="#ef4444"
-                    strokeWidth={4}
-                    dot={{ r: 5 }}
-                  />
-                  <Line
-                    type="monotone"
-                    dataKey="diastolic"
-                    stroke="#3b82f6"
-                    strokeWidth={4}
-                    dot={{ r: 5 }}
-                  />
+                  <YAxis domain={[60, 180]} width={30} fontSize={12} stroke="#9ca3af" axisLine={false} tickLine={false} />
+                  <Tooltip contentStyle={{ fontSize: '16px', borderRadius: '16px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }} />
+                  <Line type="monotone" dataKey="systolic" stroke="#f43f5e" strokeWidth={4} dot={{ r: 4, fill: '#f43f5e', strokeWidth: 2, stroke: '#fff' }} activeDot={{ r: 6 }} />
+                  <Line type="monotone" dataKey="diastolic" stroke="#10b981" strokeWidth={4} dot={{ r: 4, fill: '#10b981', strokeWidth: 2, stroke: '#fff' }} activeDot={{ r: 6 }} />
                 </LineChart>
               </ResponsiveContainer>
             </div>
-            <div className="flex justify-center gap-6 mt-2 text-lg">
-              <span className="text-red-500 font-bold">● ค่าบน</span>
-              <span className="text-blue-500 font-bold">● ค่าล่าง</span>
+            <div className="flex justify-center gap-6 mt-3 text-sm font-bold">
+              <span className="text-rose-500 bg-rose-50 px-3 py-1 rounded-full">● ค่าบน</span>
+              <span className="text-emerald-500 bg-emerald-50 px-3 py-1 rounded-full">● ค่าล่าง</span>
             </div>
           </div>
         )}
 
         {/* 📜 History List */}
         <div>
-          <h2 className="text-2xl font-bold text-gray-800 mb-4 px-2">
-            ประวัติการบันทึก
+          <h2 className="text-xl font-bold text-gray-700 mb-4 px-2 flex items-center gap-2">
+            🗂️ ประวัติที่จดไว้
           </h2>
           {history.length > 0 ? (
-            <ul className="space-y-3">
+            <ul className="space-y-4">
               {history.map((item) => (
-                <li
-                  key={item.id}
-                  className="bg-white p-4 rounded-2xl shadow-sm border border-gray-100 flex justify-between items-center"
-                >
+                <li key={item.id} className="bg-white p-4 rounded-[2rem] shadow-sm border-4 border-white flex justify-between items-center hover:border-emerald-100 transition-colors">
                   <div className="flex items-center gap-4">
-                    <div className="bg-gray-100 px-3 py-2 rounded-xl text-center">
-                      <div className="text-sm text-gray-500">
-                        {item.date.split(" ")[0]}
-                      </div>
-                      <div className="text-lg font-bold text-gray-700">
-                        {item.date.split(" ")[1].slice(0, 5)}
-                      </div>
+                    <div className="bg-emerald-50 px-3 py-2 rounded-2xl text-center min-w-[60px]">
+                      <div className="text-xs text-emerald-500 font-bold">{item.date.split(' ')[0]}</div>
+                      <div className="text-sm font-bold text-gray-600">{item.date.split(' ')[1].slice(0, 5)}</div>
                     </div>
                     <div>
-                      <div className="text-3xl font-bold text-gray-800">
-                        <span
-                          className={item.systolic > 130 ? "text-red-500" : ""}
-                        >
-                          {item.systolic}
-                        </span>
-                        <span className="text-gray-300 mx-1">/</span>
-                        <span
-                          className={item.diastolic > 85 ? "text-red-500" : ""}
-                        >
-                          {item.diastolic}
-                        </span>
+                      <div className="text-2xl font-black text-gray-700 tracking-tight">
+                        <span className={item.systolic > 130 ? "text-rose-500" : ""}>{item.systolic}</span>
+                        <span className="text-gray-300 mx-1 font-light">/</span>
+                        <span className={item.diastolic > 85 ? "text-rose-500" : ""}>{item.diastolic}</span>
                       </div>
-                      {item.feeling && (
-                        <div className="text-lg text-gray-500 mt-1">
-                          อาการ: {item.feeling}
-                        </div>
-                      )}
+                      {item.feeling && <div className="text-sm text-gray-400 font-medium mt-0.5">รู้สึก: {item.feeling}</div>}
                     </div>
                   </div>
-                  <button
-                    onClick={() => handleDelete(item.id)}
-                    className="w-12 h-12 flex items-center justify-center rounded-xl bg-red-50 text-red-500 hover:bg-red-100 text-xl transition-all"
-                  >
-                    ลบ
+                  <button onClick={() => handleDelete(item.id)} className="w-10 h-10 flex items-center justify-center rounded-full bg-rose-50 text-rose-400 hover:bg-rose-500 hover:text-white transition-all text-xl">
+                    🗑️
                   </button>
                 </li>
               ))}
             </ul>
           ) : (
-            <div className="text-center py-10 text-gray-400 text-lg">
-              ยังไม่มีข้อมูล
+            <div className="text-center py-12 bg-white rounded-[2.5rem] border-4 border-dashed border-emerald-100">
+              <div className="text-4xl mb-2 opacity-50">🍃</div>
+              <p className="text-emerald-400 font-medium text-lg">สมุดยังว่างอยู่เลย</p>
             </div>
           )}
         </div>
@@ -510,7 +400,7 @@ const Dashboard = ({ profile, onLogout }) => {
 };
 
 // --- 🚀 Main App ---
-function HealthTrackApp() {
+function CuteHealthApp() {
   const [loggedInProfile, setLoggedInProfile] = useState(null);
   const [backendStatus, setBackendStatus] = useState("checking");
   const BACKEND_API_URL = "https://pmi-project.onrender.com";
@@ -521,14 +411,10 @@ function HealthTrackApp() {
       const response = await fetch(BACKEND_API_URL + "/");
       if (!response.ok) throw new Error("Backend not healthy");
       setBackendStatus("ready");
-    } catch (err) {
-      setBackendStatus("error");
-    }
+    } catch (err) { setBackendStatus("error"); }
   };
 
-  useEffect(() => {
-    checkBackendStatus();
-  }, []);
+  useEffect(() => { checkBackendStatus(); }, []);
 
   useEffect(() => {
     const stored = localStorage.getItem("pmiProfile");
@@ -546,8 +432,7 @@ function HealthTrackApp() {
   };
 
   if (backendStatus === "checking") return <BackendLoadingScreen />;
-  if (backendStatus === "error")
-    return <BackendErrorScreen onRetry={checkBackendStatus} />;
+  if (backendStatus === "error") return <BackendErrorScreen onRetry={checkBackendStatus} />;
 
   return loggedInProfile ? (
     <Dashboard profile={loggedInProfile} onLogout={handleLogout} />
@@ -556,4 +441,4 @@ function HealthTrackApp() {
   );
 }
 
-export default HealthTrackApp;
+export default CuteHealthApp;
