@@ -1,9 +1,51 @@
+require('dotenv').config();
 const express = require('express');
 const admin = require('firebase-admin');
 const cors = require('cors');
 
-
 const app = express();
+
+// --- ความปลอดภัยและ Log (Native) ---
+// ป้องกันการแอบดูว่าใช้ Express
+app.disable('x-powered-by');
+
+// ระบบ Log อย่างง่าย
+app.use((req, res, next) => {
+  const start = Date.now();
+  res.on('finish', () => {
+    const duration = Date.now() - start;
+    console.log(`[${new Date().toISOString()}] ${req.method} ${req.originalUrl} ${res.statusCode} - ${duration}ms`);
+  });
+  next();
+});
+
+// --- ป้องกันสแปมด้วย Rate Limiting (In-Memory) ---
+const requestCounts = new Map();
+const apiLimiter = (req, res, next) => {
+  const ip = req.ip || req.socket.remoteAddress || 'unknown';
+  const now = Date.now();
+  const windowMs = 15 * 60 * 1000; // 15 นาที
+  
+  if (!requestCounts.has(ip)) {
+    requestCounts.set(ip, { count: 1, startTime: now });
+    return next();
+  }
+  
+  const record = requestCounts.get(ip);
+  if (now - record.startTime > windowMs) {
+    record.count = 1;
+    record.startTime = now;
+    return next();
+  }
+  
+  if (record.count >= 100) {
+    return res.status(429).json({ message: '⚠️ ขออภัย คุณเรียกใช้งาน API บ่อยเกินไป โปรดลองใหม่ในอีก 15 นาที' });
+  }
+  
+  record.count++;
+  next();
+};
+app.use('/api/', apiLimiter);
 
 // --- ตัวแปรสำคัญ ---
 const PORT = process.env.PORT || 3000;
@@ -294,6 +336,24 @@ app.delete('/api/pressures/:id', async (req, res) => {
 }
 });
 
+
+// --- Global Error Handler ---
+app.use((err, req, res, next) => {
+  console.error('🔥 [Global Error Handler]:', err.stack);
+  res.status(500).json({ 
+    message: '❌ เกิดข้อผิดพลาดภายในเซิร์ฟเวอร์',
+    error: process.env.NODE_ENV === 'development' ? err.message : undefined
+  });
+});
+
+// --- Global Error Handler ---
+app.use((err, req, res, next) => {
+  console.error('🔥 [Global Error Handler]:', err.stack);
+  res.status(500).json({ 
+    message: '❌ เกิดข้อผิดพลาดภายในระบบเซิร์ฟเวอร์',
+    error: process.env.NODE_ENV === 'development' ? err.message : undefined
+  });
+});
 
 // --- Start Server ---
 app.listen(PORT, () => console.log(`🚀 Server running on http://localhost:${PORT}`));

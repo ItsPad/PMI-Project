@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo, useCallback } from "react";
 import {
   LineChart,
   Line,
@@ -39,7 +39,8 @@ const BackendLoadingScreen = () => (
       <div className="text-7xl mb-6 animate-bounce">🥑</div>
       <div className="w-16 h-16 border-4 border-emerald-100 border-t-emerald-400 rounded-full animate-spin mx-auto mb-6"></div>
       <h1 className="text-2xl font-bold mb-2 text-emerald-700">กำลังเตรียมสมุดจด...</h1>
-      <p className="text-emerald-500 font-medium">รอแป๊บนึงนะจ๊ะ 💚</p>
+      <p className="text-emerald-500 font-medium mb-2">รอแป๊บนึงนะจ๊ะ 💚</p>
+      <p className="text-emerald-400 text-sm">(ถ้าไม่ได้เข้าใช้นาน อาจรอปลุกเซิร์ฟเวอร์ประมาณ 1 นาที)</p>
     </div>
   </div>
 );
@@ -174,47 +175,91 @@ const Dashboard = ({ profile, onLogout }) => {
   const [stats, setStats] = useState({ avgSys: 0, avgDia: 0, count: 0, assessment: "" });
   const [isStatsLoading, setIsStatsLoading] = useState(true);
 
-  const BACKEND_API_URL = "https://pmi-project.onrender.com";
+  const BACKEND_API_URL = import.meta.env.VITE_API_URL || "https://pmi-project.onrender.com";
 
-  const fetchStats = async () => {
+  // ใช้ useCallback เพื่อป้องกันการสร้าง function ใหม่ทุกครั้งที่ re-render
+  const fetchDashboardData = useCallback(async () => {
+    setIsLoading(true);
     setIsStatsLoading(true);
+    setMessage({ type: "", text: "" });
+    
+    try {
+      // ใช้ Promise.all ดึงข้อมูลทั้ง 2 ส่วนพร้อมกัน (Parallel Fetching)
+      const [statsRes, historyRes] = await Promise.all([
+        fetch(`${BACKEND_API_URL}/api/stats/${profile.id}`),
+        fetch(`${BACKEND_API_URL}/api/pressures/${profile.id}`)
+      ]);
+
+      if (statsRes.ok) {
+        const statsData = await statsRes.json();
+        setStats({
+          avgSys: statsData.avgSys, avgDia: statsData.avgDia, count: statsData.count,
+          assessment: getPressureAssessment(statsData.avgSys, statsData.avgDia),
+        });
+      }
+      
+      if (historyRes.ok) {
+        const historyData = await historyRes.json();
+        setHistory(historyData);
+      } else {
+        throw new Error("Failed to fetch history");
+      }
+    } catch (error) {
+      console.error(error);
+      setMessage({ type: "error", text: "ดึงข้อมูลไม่ได้ง่ะ 🥺 เช็คเน็ตนิดนึงน้า" });
+    } finally {
+      setIsLoading(false);
+      setIsStatsLoading(false);
+    }
+  }, [profile.id, BACKEND_API_URL]);
+
+  useEffect(() => { 
+    fetchDashboardData(); 
+  }, [fetchDashboardData]);
+
+  // ฟังก์ชันแยกสำหรับอัปเดตสถิติหลังเพิ่ม/ลบข้อมูล
+  const fetchStatsOnly = async () => {
     try {
       const response = await fetch(`${BACKEND_API_URL}/api/stats/${profile.id}`);
-      if (!response.ok) throw new Error("Failed");
-      const data = await response.json();
-      setStats({
-        avgSys: data.avgSys, avgDia: data.avgDia, count: data.count,
-        assessment: getPressureAssessment(data.avgSys, data.avgDia),
-      });
-    } catch (error) { console.error(error); } finally { setIsStatsLoading(false); }
+      if (response.ok) {
+        const data = await response.json();
+        setStats({
+          avgSys: data.avgSys, avgDia: data.avgDia, count: data.count,
+          assessment: getPressureAssessment(data.avgSys, data.avgDia),
+        });
+      }
+    } catch (error) { console.error(error); }
   };
-
-  const fetchHistory = async () => {
-    setIsLoading(true); setMessage({ type: "", text: "" });
-    try {
-      const response = await fetch(`${BACKEND_API_URL}/api/pressures/${profile.id}`);
-      if (!response.ok) throw new Error("Error");
-      const data = await response.json();
-      setHistory(data);
-    } catch (error) { setMessage({ type: "error", text: "ดึงข้อมูลไม่ได้ง่ะ 🥺" }); } 
-    finally { setIsLoading(false); }
-  };
-
-  useEffect(() => { fetchHistory(); fetchStats(); }, [profile.id]);
 
   const handleSubmit = async (event) => {
     event.preventDefault();
+    const sysVal = parseInt(systolic);
+    const diaVal = parseInt(diastolic);
+
     if (!systolic || !diastolic) {
       setMessage({ type: "error", text: "กรอกตัวเลขให้ครบ 2 ช่องด้วยน้า ✌️" });
       setTimeout(() => setMessage({ type: "", text: "" }), 3000);
       return;
     }
+
+    if (sysVal <= 0 || diaVal <= 0) {
+      setMessage({ type: "error", text: "ความดันต้องเป็นค่าบวกนะคะ 😅" });
+      setTimeout(() => setMessage({ type: "", text: "" }), 3000);
+      return;
+    }
+
+    if (sysVal > 300 || diaVal > 200) {
+      setMessage({ type: "error", text: "ตัวเลขดูแปลกๆ ลองเช็คอีกทีน้า 🧐" });
+      setTimeout(() => setMessage({ type: "", text: "" }), 3000);
+      return;
+    }
+
     try {
       const response = await fetch(`${BACKEND_API_URL}/api/submit-pressure`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          userId: profile.id, systolic: parseInt(systolic), diastolic: parseInt(diastolic), feeling: feeling || null,
+          userId: profile.id, systolic: sysVal, diastolic: diaVal, feeling: feeling || null,
         }),
       });
       const data = await response.json();
@@ -222,7 +267,7 @@ const Dashboard = ({ profile, onLogout }) => {
         setMessage({ type: "success", text: "บันทึกเรียบร้อย เก่งมากเลย! 💚" });
         setSystolic(""); setDiastolic(""); setFeeling("");
         setHistory((prev) => [data.newEntry, ...prev.filter((item) => item.id !== data.newEntry.id)]);
-        fetchStats();
+        fetchStatsOnly();
         setTimeout(() => setMessage({ type: "", text: "" }), 3000);
       } else {
         setMessage({ type: "error", text: "เกิดข้อผิดพลาดในการบันทึก" });
@@ -236,12 +281,15 @@ const Dashboard = ({ profile, onLogout }) => {
       const response = await fetch(`${BACKEND_API_URL}/api/pressures/${id}`, { method: "DELETE" });
       if (response.ok) {
         setHistory((prev) => prev.filter((item) => item.id !== id));
-        fetchStats();
+        fetchStatsOnly();
       }
     } catch (err) { alert("ลบข้อมูลไม่ได้ค่ะ"); }
   };
 
-  const chartData = [...history].map((item) => ({ ...item, date: item.date })).reverse();
+  // ใช้ useMemo ป้องกันการ reverse และคำนวณกราฟใหม่ทุกครั้งที่ UI มีการ re-render (เช่น ตอนพิมพ์ตัวเลข)
+  const chartData = useMemo(() => {
+    return [...history].map((item) => ({ ...item, date: item.date })).reverse();
+  }, [history]);
 
   return (
     <div className="min-h-screen bg-polka font-Kanit pb-10">
@@ -403,7 +451,7 @@ const Dashboard = ({ profile, onLogout }) => {
 function CuteHealthApp() {
   const [loggedInProfile, setLoggedInProfile] = useState(null);
   const [backendStatus, setBackendStatus] = useState("checking");
-  const BACKEND_API_URL = "https://pmi-project.onrender.com";
+  const BACKEND_API_URL = import.meta.env.VITE_API_URL || "https://pmi-project.onrender.com";
 
   const checkBackendStatus = async () => {
     setBackendStatus("checking");
