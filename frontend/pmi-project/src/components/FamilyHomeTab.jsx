@@ -2,7 +2,10 @@ import React, { useState, useEffect, useCallback } from 'react';
 import FamilyHouseScene from './house/FamilyHouseScene';
 import AvatarRenderer from './AvatarRenderer';
 import GiftPickerModal from './GiftPickerModal';
+import CheckInModal from './CheckInModal';
 import { api, resolveMediaUrl } from '../services/api';
+
+const CHECKIN_REACTIONS = ['❤️', '🥰', '👏', '😂'];
 
 export default function FamilyHomeTab({
   currentProfile,
@@ -27,6 +30,14 @@ export default function FamilyHomeTab({
   const [evYearly, setEvYearly] = useState(true);
 
   const [giftTarget, setGiftTarget] = useState(null);
+  const [showCheckInModal, setShowCheckInModal] = useState(false);
+  const [checkinData, setCheckinData] = useState({
+    checkedInUserIds: [],
+    checkedInCount: 0,
+    totalMembers: 4,
+    checkins: [],
+  });
+  const [lightboxUrl, setLightboxUrl] = useState('');
   const [toast, setToast] = useState('');
 
   const showToast = (msg) => {
@@ -36,14 +47,16 @@ export default function FamilyHomeTab({
 
   const loadHomeWidgets = useCallback(async () => {
     try {
-      const [promptRes, albumRes, eventsRes] = await Promise.all([
+      const [promptRes, albumRes, eventsRes, checkinsRes] = await Promise.all([
         api.getDailyPrompt(),
         api.getAlbum(),
         api.getEvents(),
+        api.getCheckins(),
       ]);
       setPromptData(promptRes);
       setAlbumPreview((albumRes.photos || []).slice(0, 4));
       setEvents(eventsRes || []);
+      if (checkinsRes) setCheckinData(checkinsRes);
     } catch (err) {
       console.warn('โหลดข้อมูลหน้าบ้านบางส่วนไม่สำเร็จ:', err.message);
     }
@@ -127,6 +140,25 @@ export default function FamilyHomeTab({
     }
   };
 
+  const handleReactCheckin = async (checkinId, emoji) => {
+    try {
+      const res = await api.reactToCheckin(checkinId, {
+        userId: currentProfile.id,
+        emoji,
+      });
+      setCheckinData((prev) => ({
+        ...prev,
+        checkins: prev.checkins.map((c) =>
+          c.id === checkinId ? { ...c, reactions: res.reactions } : c
+        ),
+      }));
+    } catch {
+      // ignore
+    }
+  };
+
+  const hasCheckedInToday = (checkinData.checkedInUserIds || []).includes(currentProfile.id);
+
   return (
     <div className="space-y-5">
       {toast && (
@@ -146,24 +178,145 @@ export default function FamilyHomeTab({
         onUpdateMood={handleUpdateMood}
       />
 
-      {/* ทางลัดสื่อสารเร็ว 2 ปุ่มใหญ่ */}
-      <div className="grid grid-cols-2 gap-3">
+      {/* ทางลัดสื่อสารเร็ว 3 ปุ่มใหญ่ (เช็คอิน + แชท + ส่งของขวัญ) */}
+      <div className="space-y-2.5">
         <button
           type="button"
-          onClick={() => onOpenChatRoom?.('family')}
-          className="p-4 bg-emerald-500 hover:bg-emerald-600 text-white rounded-[2rem] shadow-md shadow-emerald-200 flex items-center justify-center gap-2 font-bold text-base active:scale-95 transition-all"
+          onClick={() => setShowCheckInModal(true)}
+          className="w-full p-4 bg-gradient-to-r from-amber-400 to-orange-400 hover:from-amber-500 hover:to-orange-500 text-white rounded-[2rem] shadow-md shadow-amber-200/70 flex items-center justify-between px-5 font-bold active:scale-98 transition-all"
         >
-          <span className="text-2xl">💬</span>
-          <span>เข้าแชทบ้านเรา</span>
+          <div className="flex items-center gap-3 text-left">
+            <span className="text-3xl">📍</span>
+            <div>
+              <div className="text-lg font-extrabold leading-tight">
+                {hasCheckedInToday ? 'เช็คอินเพิ่มอีกครั้ง 📸' : 'เช็คอินวันนี้เลย! 📸✍️'}
+              </div>
+              <div className="text-xs text-amber-50 font-medium">
+                ถ่ายรูปจากกล้องหรือเลือกรูป + พิมพ์เล่าให้บ้านฟัง (วันนี้แล้ว {checkinData.checkedInCount}/{checkinData.totalMembers} คน)
+              </div>
+            </div>
+          </div>
+          <span className="text-2xl">➜</span>
         </button>
-        <button
-          type="button"
-          onClick={() => setGiftTarget({ id: 'all', displayName: 'ทุกคนในบ้าน' })}
-          className="p-4 bg-gradient-to-r from-pink-500 to-rose-500 hover:from-pink-600 hover:to-rose-600 text-white rounded-[2rem] shadow-md shadow-pink-200 flex items-center justify-center gap-2 font-bold text-base active:scale-95 transition-all"
-        >
-          <span className="text-2xl">🎁</span>
-          <span>ส่งของขวัญฟรี</span>
-        </button>
+
+        <div className="grid grid-cols-2 gap-3">
+          <button
+            type="button"
+            onClick={() => onOpenChatRoom?.('family')}
+            className="p-3.5 bg-emerald-500 hover:bg-emerald-600 text-white rounded-[1.8rem] shadow-md shadow-emerald-200 flex items-center justify-center gap-2 font-bold text-base active:scale-95 transition-all"
+          >
+            <span className="text-2xl">💬</span>
+            <span>เข้าแชทบ้านเรา</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setGiftTarget({ id: 'all', displayName: 'ทุกคนในบ้าน' })}
+            className="p-3.5 bg-gradient-to-r from-pink-500 to-rose-500 hover:from-pink-600 hover:to-rose-600 text-white rounded-[1.8rem] shadow-md shadow-pink-200 flex items-center justify-center gap-2 font-bold text-base active:scale-95 transition-all"
+          >
+            <span className="text-2xl">🎁</span>
+            <span>ส่งของขวัญฟรี</span>
+          </button>
+        </div>
+      </div>
+
+      {/* 📍 ฟีดเช็คอินพร้อมรูปภาพของบ้านเรา */}
+      <div className="bg-white p-5 rounded-[2.2rem] shadow-sm border-4 border-white space-y-4">
+        <div className="flex items-center justify-between">
+          <div>
+            <h3 className="text-lg font-extrabold text-gray-800 flex items-center gap-2">
+              <span>📍</span> เช็คอินบ้านเราวันนี้
+            </h3>
+            <p className="text-xs text-gray-400">
+              ใครเช็คอินแล้วบ้าง ({checkinData.checkedInCount}/{checkinData.totalMembers} คน)
+            </p>
+          </div>
+          <div className="flex -space-x-1.5">
+            {profiles.map((m) => {
+              const done = (checkinData.checkedInUserIds || []).includes(m.id);
+              return (
+                <div
+                  key={m.id}
+                  title={`${m.displayName}: ${done ? 'เช็คอินแล้ว' : 'ยังไม่เช็คอิน'}`}
+                  className={`relative rounded-full p-0.5 ${
+                    done ? 'ring-2 ring-emerald-400' : 'opacity-45 grayscale'
+                  }`}
+                >
+                  <AvatarRenderer avatar={m.avatar} size={30} />
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        {(checkinData.checkins || []).length === 0 ? (
+          <button
+            type="button"
+            onClick={() => setShowCheckInModal(true)}
+            className="w-full py-7 rounded-2xl border-2 border-dashed border-amber-200 bg-amber-50/40 text-amber-700 text-sm font-bold hover:bg-amber-50 transition-colors"
+          >
+            📸 ยังไม่มีใครเช็คอินเลย แตะเพื่อเช็คอินคนแรกของบ้าน!
+          </button>
+        ) : (
+          <div className="space-y-4">
+            {(checkinData.checkins || []).slice(0, 6).map((item) => (
+              <div
+                key={item.id}
+                className="rounded-[1.8rem] border-2 border-emerald-50 bg-emerald-50/20 overflow-hidden"
+              >
+                <div className="p-3.5 flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <AvatarRenderer avatar={item.author?.avatar} size={40} />
+                    <div className="min-w-0">
+                      <div className="font-bold text-gray-800 text-sm truncate">
+                        {item.author?.displayName || item.userId}
+                      </div>
+                      <div className="text-[11px] text-gray-400">{item.createdAtFormatted}</div>
+                    </div>
+                  </div>
+                  <span className="text-2xl shrink-0">{item.moodEmoji}</span>
+                </div>
+
+                {item.imageUrl && (
+                  <img
+                    src={resolveMediaUrl(item.imageUrl)}
+                    alt={item.text}
+                    loading="lazy"
+                    onClick={() => setLightboxUrl(resolveMediaUrl(item.imageUrl))}
+                    className="w-full max-h-72 object-cover cursor-zoom-in bg-gray-100"
+                  />
+                )}
+
+                <div className="p-3.5 space-y-2.5 bg-white">
+                  <div className="text-sm sm:text-base font-medium text-gray-800">
+                    {item.text}
+                  </div>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {CHECKIN_REACTIONS.map((emoji) => {
+                      const count = (item.reactions || []).filter((r) => r.emoji === emoji).length;
+                      const reactedByMe = (item.reactions || []).some(
+                        (r) => r.emoji === emoji && r.userId === currentProfile.id
+                      );
+                      return (
+                        <button
+                          key={emoji}
+                          type="button"
+                          onClick={() => handleReactCheckin(item.id, emoji)}
+                          className={`px-2.5 py-1 rounded-full text-xs font-bold border transition-all active:scale-95 ${
+                            reactedByMe
+                              ? 'bg-pink-100 border-pink-300 text-pink-700'
+                              : 'bg-gray-50 border-gray-100 text-gray-600 hover:bg-pink-50'
+                          }`}
+                        >
+                          {emoji} {count > 0 ? count : ''}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
 
       {/* 💭 2. คำถามชวนคุยประจำวัน */}
@@ -401,6 +554,32 @@ export default function FamilyHomeTab({
           onGiftCelebration?.(giftInfo);
         }}
       />
+
+      {/* Modal เช็คอิน (บังคับพิมพ์ข้อความ + ถ่ายรูป/เลือกรูป) */}
+      <CheckInModal
+        isOpen={showCheckInModal}
+        onClose={() => setShowCheckInModal(false)}
+        currentProfile={currentProfile}
+        onCheckedIn={(res) => {
+          if (res?.profile) onProfileUpdated?.(res.profile);
+          showToast(res?.message || '📍 เช็คอินวันนี้เรียบร้อยแล้ว!');
+          loadHomeWidgets();
+        }}
+      />
+
+      {/* Lightbox ดูรูปเช็คอินเต็มจอ */}
+      {lightboxUrl && (
+        <div
+          onClick={() => setLightboxUrl('')}
+          className="fixed inset-0 z-50 bg-black/85 flex items-center justify-center p-4"
+        >
+          <img
+            src={lightboxUrl}
+            alt="Full check-in photo"
+            className="max-w-full max-h-[85vh] rounded-2xl object-contain"
+          />
+        </div>
+      )}
     </div>
   );
 }

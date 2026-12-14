@@ -115,6 +115,17 @@ export const api = {
       method: 'POST',
       body: JSON.stringify({ fromUserId, toUserId }),
     }),
+  getCheckins: () => request('/api/moments/checkins'),
+  createCheckin: (payload) =>
+    request('/api/moments/checkins', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  reactToCheckin: (checkinId, payload) =>
+    request(`/api/moments/checkins/${checkinId}/react`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
 
   // Secondary Feature: Blood Pressure & Stats
   getStats: (userId) => request(`/api/stats/${userId}`),

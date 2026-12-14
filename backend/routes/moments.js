@@ -1,7 +1,8 @@
 const express = require('express');
 const { getDb } = require('../config/firebase');
-const { getAllProfiles, toPublicProfile } = require('../services/profileService');
+const { getAllProfiles, updateProfile, toPublicProfile } = require('../services/profileService');
 const { dispatchNotification } = require('../services/notificationService');
+const { saveMedia } = require('../services/mediaStorage');
 const { getThaiDateKey, formatThaiDateTime } = require('../utils/pressure');
 const { FAMILY_ROOM_ID, createChatMessage } = require('../utils/chatHelpers');
 
@@ -219,6 +220,183 @@ router.post('/moments/poke', async (req, res) => {
   } catch (error) {
     console.error('❌ ส่งความคิดถึงไม่สำเร็จ:', error.message);
     res.status(500).json({ message: '❌ ส่งความคิดถึงไม่สำเร็จ' });
+  }
+});
+
+// ================= ระบบเช็คอินประจำวัน (บังคับพิมพ์ข้อความ + ถ่ายรูป/เลือกรูป) =================
+const CHECKINS_COLLECTION = 'family_checkins';
+
+// ดึงรายการเช็คอินวันนี้และล่าสุดของทุกคนในบ้าน
+router.get('/moments/checkins', async (req, res) => {
+  try {
+    const db = getDb();
+    const todayKey = getThaiDateKey(new Date());
+    const [snap, profiles] = await Promise.all([
+      db.collection(CHECKINS_COLLECTION).orderBy('createdAt', 'desc').limit(30).get(),
+      getAllProfiles(),
+    ]);
+
+    const profileMap = profiles.reduce((acc, p) => {
+      acc[p.id] = toPublicProfile(p);
+      return acc;
+    }, {});
+
+    const checkins = snap.docs.map((doc) => {
+      const d = doc.data();
+      return {
+        id: doc.id,
+        userId: d.userId,
+        author: profileMap[d.userId] || { id: d.userId, displayName: d.userId },
+        text: d.text || '',
+        moodEmoji: d.moodEmoji || '📍',
+        mediaId: d.mediaId || null,
+        imageUrl: d.imageUrl || null,
+        dateKey: d.dateKey || getThaiDateKey(d.createdAt),
+        reactions: Array.isArray(d.reactions) ? d.reactions : [],
+        createdAtFormatted: formatThaiDateTime(d.createdAt),
+      };
+    });
+
+    const todayCheckins = checkins.filter((c) => c.dateKey === todayKey);
+    const checkedInUserIds = Array.from(new Set(todayCheckins.map((c) => c.userId)));
+
+    res.status(200).json({
+      todayKey,
+      checkedInUserIds,
+      checkedInCount: checkedInUserIds.length,
+      totalMembers: profiles.length,
+      checkins,
+    });
+  } catch (error) {
+    console.error('❌ โหลดรายการเช็คอินไม่สำเร็จ:', error.message);
+    res.status(500).json({ message: '❌ ไม่สามารถโหลดรายการเช็คอินได้' });
+  }
+});
+
+// สร้างเช็คอินใหม่ (บังคับทั้งข้อความ text และรูปภาพ imageDataUrl)
+router.post('/moments/checkins', async (req, res) => {
+  const { userId, text, imageDataUrl, moodEmoji = '📍' } = req.body;
+
+  if (!userId || typeof userId !== 'string') {
+    return res.status(400).json({ message: '⚠️ กรุณาระบุสมาชิกผู้เช็คอิน' });
+  }
+
+  const cleanText = typeof text === 'string' ? text.trim().slice(0, 240) : '';
+  if (!cleanText) {
+    return res.status(400).json({ message: '⚠️ กรุณาพิมพ์ข้อความเช็คอินก่อนส่งด้วยน้า ✍️' });
+  }
+
+  if (!imageDataUrl || typeof imageDataUrl !== 'string') {
+    return res.status(400).json({
+      message: '⚠️ กรุณาถ่ายรูปจากกล้องหรือเลือกรูปจากแกลเลอรี่เพื่อเช็คอินด้วยน้า 📷',
+    });
+  }
+
+  try {
+    const db = getDb();
+    const profiles = await getAllProfiles();
+    const author = profiles.find((p) => p.id === userId);
+    if (!author) {
+      return res.status(404).json({ message: '⚠️ ไม่พบสมาชิกนี้ในระบบ' });
+    }
+
+    // บันทึกรูปภาพผ่าน MediaStorage Adapter (และขึ้นในอัลบั้มครอบครัวอัตโนมัติ)
+    const savedMedia = await saveMedia({
+      uploaderId: userId,
+      dataUrl: imageDataUrl,
+      caption: `📍 เช็คอิน: ${cleanText}`,
+      roomId: FAMILY_ROOM_ID,
+      isPublicAlbum: true,
+    });
+
+    const now = new Date();
+    const dateKey = getThaiDateKey(now);
+    const cleanEmoji = typeof moodEmoji === 'string' && moodEmoji.trim() ? moodEmoji.trim().slice(0, 8) : '📍';
+
+    const docData = {
+      userId,
+      text: cleanText,
+      moodEmoji: cleanEmoji,
+      mediaId: savedMedia.id,
+      imageUrl: savedMedia.imageUrl,
+      dateKey,
+      reactions: [],
+      createdAt: now,
+    };
+
+    const ref = await db.collection(CHECKINS_COLLECTION).add(docData);
+
+    // อัปเดตฟองคำพูดสถานะบนหน้าบ้านให้อัตโนมัติ
+    const updatedProfile = await updateProfile(userId, {
+      moodStatus: `${cleanEmoji} ${cleanText}`.slice(0, 60),
+    });
+
+    // ส่งการ์ดเช็คอินเข้าแชทกลุ่มบ้านเราด้วย
+    createChatMessage({
+      roomId: FAMILY_ROOM_ID,
+      senderId: userId,
+      type: 'image',
+      text: `${cleanEmoji} เช็คอินวันนี้: ${cleanText}`,
+      mediaId: savedMedia.id,
+      imageUrl: savedMedia.imageUrl,
+    }).catch((err) => console.warn('⚠️ โพสต์เช็คอินลงแชทไม่สำเร็จ:', err.message));
+
+    // แจ้งเตือนสมาชิกคนอื่นในบ้าน
+    const otherIds = profiles.filter((p) => p.id !== userId).map((p) => p.id);
+    if (otherIds.length > 0) {
+      dispatchNotification({
+        title: `📍 ${author.displayName} เช็คอินวันนี้แล้ว!`,
+        body: `${cleanEmoji} "${cleanText}" (พร้อมรูปภาพ 📷)`,
+        category: 'care',
+        targetUserIds: otherIds,
+        senderUserId: userId,
+        channels: ['in_app', 'web_push', 'line'],
+        metadata: { checkinId: ref.id },
+      }).catch((err) => console.warn('⚠️ ส่งแจ้งเตือนเช็คอินไม่สำเร็จ:', err.message));
+    }
+
+    res.status(201).json({
+      message: '📍 เช็คอินวันนี้พร้อมรูปภาพเรียบร้อยแล้ว! เก่งมากเลย 💚',
+      checkin: {
+        id: ref.id,
+        ...docData,
+        author: toPublicProfile(updatedProfile || author),
+        createdAtFormatted: formatThaiDateTime(now),
+      },
+      profile: toPublicProfile(updatedProfile || author),
+    });
+  } catch (error) {
+    console.error('❌ บันทึกเช็คอินไม่สำเร็จ:', error.message);
+    res.status(400).json({ message: `⚠️ ${error.message}` });
+  }
+});
+
+// กดรีแอคชันให้การ์ดเช็คอิน
+router.post('/moments/checkins/:id/react', async (req, res) => {
+  const { id } = req.params;
+  const { userId, emoji = '❤️' } = req.body;
+  if (!userId) {
+    return res.status(400).json({ message: '⚠️ กรุณาระบุ userId' });
+  }
+
+  try {
+    const db = getDb();
+    const ref = db.collection(CHECKINS_COLLECTION).doc(id);
+    const snap = await ref.get();
+    if (!snap.exists) {
+      return res.status(404).json({ message: '⚠️ ไม่พบรายการเช็คอินนี้' });
+    }
+
+    const current = Array.isArray(snap.data().reactions) ? snap.data().reactions : [];
+    const idx = current.findIndex((r) => r.userId === userId && r.emoji === emoji);
+    const updated =
+      idx >= 0 ? current.filter((_, i) => i !== idx) : [...current, { userId, emoji }];
+
+    await ref.update({ reactions: updated });
+    res.status(200).json({ id, reactions: updated });
+  } catch (error) {
+    console.error('❌ กดรีแอคชันเช็คอินไม่สำเร็จ:', error.message);
+    res.status(500).json({ message: '❌ ไม่สามารถกดรีแอคชันได้' });
   }
 });
 
