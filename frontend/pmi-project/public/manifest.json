@@ -1,0 +1,21 @@
+{
+  "name": "สมุดสุขภาพครอบครัว - PMI Project",
+  "short_name": "สมุดสุขภาพ",
+  "description": "สมุดบันทึกความดันและพื้นที่ห่วงใยของครอบครัวศรีนรัตน์",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f8fafc",
+  "theme_color": "#10b981",
+  "icons": [
+    {
+      "src": "/apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    },
+    {
+      "src": "/apple-touch-icon-christmas.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    }
+  ]
+}

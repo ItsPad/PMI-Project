@@ -1,0 +1,21 @@
+name: Family Notification Scheduler
+
+on:
+  schedule:
+    # รันทุก 30 นาที เพื่อปลุก Render Backend และเช็กตารางแจ้งเตือนเวลาไทย
+    - cron: '*/30 * * * *'
+  workflow_dispatch:
+
+jobs:
+  trigger-schedules:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Call PMI Backend Schedule Processor
+        run: |
+          if [ -z "${{ secrets.PMI_BACKEND_URL }}" ] || [ -z "${{ secrets.PMI_CRON_SECRET }}" ]; then
+            echo "Skipping: Please set PMI_BACKEND_URL and PMI_CRON_SECRET in GitHub Repository Secrets"
+            exit 0
+          fi
+          curl -fsS -X POST "${{ secrets.PMI_BACKEND_URL }}/api/cron/process-schedules" \
+            -H "x-cron-secret: ${{ secrets.PMI_CRON_SECRET }}" \
+            -H "Content-Type: application/json"

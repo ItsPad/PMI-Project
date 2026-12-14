@@ -1,0 +1,38 @@
+body {
+  font-family: 'Kanit', sans-serif;
+  background-color: #f8fafc;
+  color: #334155;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.font-Kanit {
+  font-family: 'Kanit', sans-serif;
+}
+
+/* ซ่อนลูกศรขึ้นลงในช่อง input number */
+input[type='number']::-webkit-inner-spin-button,
+input[type='number']::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+/* พื้นหลังลายจุดน่ารักๆ แบบบางเบา */
+.bg-polka {
+  background-image: radial-gradient(#10b98126 1.5px, transparent 1.5px);
+  background-size: 22px 22px;
+  background-color: #f4fbf8;
+}
+
+/* Safe area padding สำหรับมือถือที่มีแถบด้านล่าง */
+.pb-safe {
+  padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: #ffffff !important;
+  }
+}
