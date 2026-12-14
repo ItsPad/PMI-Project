@@ -18,7 +18,8 @@ router.get('/weather/current', async (req, res) => {
     res.status(200).json(snapshot);
   } catch (error) {
     console.error('❌ ดึงข้อมูลอากาศ/ฝุ่นไม่สำเร็จ:', error.message);
-    res.status(400).json({ message: `⚠️ ${error.message}` });
+    const status = error.isClientError ? 400 : 502;
+    res.status(status).json({ message: `⚠️ ${error.message}` });
   }
 });
 
@@ -30,7 +31,8 @@ router.get('/weather/search', async (req, res) => {
     res.status(200).json(snapshot);
   } catch (error) {
     console.error('❌ ค้นหาสภาพอากาศตามชื่อสถานที่ไม่สำเร็จ:', error.message);
-    res.status(400).json({ message: `⚠️ ${error.message}` });
+    const status = error.isClientError ? 400 : 502;
+    res.status(status).json({ message: `⚠️ ${error.message}` });
   }
 });
 

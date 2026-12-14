@@ -1,6 +1,9 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { api } from '../services/api';
 import { getCurrentCoords } from '../utils/geolocation';
+import {
+  fetchWeatherByCoordsSmart,
+  fetchWeatherByPlaceSmart,
+} from '../utils/weatherClient';
 
 const PM25_STYLES = {
   excellent: {
@@ -110,7 +113,7 @@ export function WeatherShareModal({
     setError('');
     try {
       const { lat, lon } = await getCurrentCoords();
-      const data = await api.getWeatherCurrent(lat, lon);
+      const data = await fetchWeatherByCoordsSmart(lat, lon);
       setWeather(data);
     } catch (err) {
       setError(err.message || 'ดึงตำแหน่ง GPS ไม่สำเร็จ ลองกดเลือกชื่อจังหวัดด้านล่างแทนได้จ้า');
@@ -132,7 +135,7 @@ export function WeatherShareModal({
     setIsLoading(true);
     setError('');
     try {
-      const data = await api.searchWeatherByPlace(q);
+      const data = await fetchWeatherByPlaceSmart(q);
       setWeather(data);
     } catch (err) {
       setError(err.message || 'ไม่พบสถานที่นี้');
