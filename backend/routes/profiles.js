@@ -42,7 +42,7 @@ router.get('/profiles/:userId', async (req, res) => {
 // อัปเดต Username (displayName), คำบรรยาย (role) และชุดแต่งตัวอวตาร
 router.patch('/profiles/:userId', async (req, res) => {
   const { userId } = req.params;
-  const { displayName, role, avatar, reminderEnabled } = req.body;
+  const { displayName, role, moodStatus, avatar, reminderEnabled } = req.body;
 
   try {
     const existing = await getProfileById(userId);
@@ -53,6 +53,7 @@ router.patch('/profiles/:userId', async (req, res) => {
     const updated = await updateProfile(userId, {
       displayName,
       role,
+      moodStatus,
       avatar,
       reminderEnabled,
     });

@@ -3,11 +3,16 @@ import { api } from './services/api';
 import AvatarRenderer from './components/AvatarRenderer';
 import ProfileSelection from './components/ProfileSelection';
 import BottomNav from './components/BottomNav';
+import FamilyHomeTab from './components/FamilyHomeTab';
+import FamilyChat from './components/FamilyChat';
+import GiftWalletTab from './components/GiftWalletTab';
 import DashboardTab from './components/DashboardTab';
 import FamilyBoard from './components/FamilyBoard';
 import ProfileCustomizer from './components/ProfileCustomizer';
 import NotificationCenter from './components/NotificationCenter';
 import AdminPanel from './components/AdminPanel';
+import PhotoAlbumModal from './components/PhotoAlbumModal';
+import GiftCelebrationOverlay from './components/GiftCelebrationOverlay';
 
 const FALLBACK_PROFILES = [
   { id: 'Nuch', displayName: 'คุณนุช', role: 'นางเอกของบ้าน', isAdmin: false },
@@ -19,9 +24,9 @@ const FALLBACK_PROFILES = [
 const BackendLoadingScreen = () => (
   <div className="flex flex-col items-center justify-center min-h-screen bg-emerald-50 text-emerald-900 p-4 font-Kanit bg-polka">
     <div className="bg-white/90 backdrop-blur-sm p-12 rounded-[3rem] shadow-xl shadow-emerald-200/50 border-4 border-white text-center max-w-sm w-full">
-      <div className="text-7xl mb-6 animate-bounce">🥑</div>
+      <div className="text-7xl mb-6 animate-bounce">🏡</div>
       <div className="w-16 h-16 border-4 border-emerald-100 border-t-emerald-400 rounded-full animate-spin mx-auto mb-6" />
-      <h1 className="text-2xl font-bold mb-2 text-emerald-700">กำลังเตรียมสมุดสุขภาพ...</h1>
+      <h1 className="text-2xl font-bold mb-2 text-emerald-700">กำลังเปิดประตูบ้าน...</h1>
       <p className="text-emerald-500 font-medium mb-2">รอแป๊บนึงนะจ๊ะ 💚</p>
       <p className="text-emerald-400 text-sm">
         (ถ้าไม่ได้เข้าใช้นาน อาจรอปลุกเซิร์ฟเวอร์ประมาณ 1 นาที)
@@ -54,10 +59,18 @@ function App() {
   const [backendStatus, setBackendStatus] = useState('checking');
   const [profiles, setProfiles] = useState(FALLBACK_PROFILES);
   const [loggedInProfile, setLoggedInProfile] = useState(null);
-  const [activeTab, setActiveTab] = useState('family'); // family | dashboard | customize | notifications
-  const [showAdmin, setShowAdmin] = useState(() => window.location.pathname === '/admin');
 
-  // ข้อมูลสุขภาพส่วนตัว + แจ้งเตือนของคนที่ล็อกอิน
+  // เปิดแอปมาทุกครั้งต้องกลับไปที่หน้าแรกที่มีบ้านตั้งอยู่ ('home') เสมอ!
+  const [activeTab, setActiveTab] = useState('home'); // home | chat | gifts | health | customize | notifications
+  const [activeChatRoomId, setActiveChatRoomId] = useState('family');
+  const [healthSubTab, setHealthSubTab] = useState('my'); // my | family_bp
+
+  const [showAdmin, setShowAdmin] = useState(() => window.location.pathname === '/admin');
+  const [showAlbum, setShowAlbum] = useState(false);
+  const [celebrationGift, setCelebrationGift] = useState(null);
+  const [onlineUserIds, setOnlineUserIds] = useState([]);
+
+  // ข้อมูลสุขภาพ (แท็บรอง) + แจ้งเตือน
   const [stats, setStats] = useState({
     avgSys: 0,
     avgDia: 0,
@@ -76,7 +89,6 @@ function App() {
       const list = await api.getProfiles();
       if (Array.isArray(list) && list.length > 0) {
         setProfiles(list);
-        // ซิงค์โปรไฟล์ที่ล็อกอินอยู่ให้ได้ชื่อ/ชุดแต่งตัวล่าสุดเสมอ
         setLoggedInProfile((current) => {
           if (!current) return null;
           const fresh = list.find((p) => p.id === current.id);
@@ -113,13 +125,14 @@ function App() {
       const stored = localStorage.getItem('pmiProfile');
       if (stored) {
         setLoggedInProfile(JSON.parse(stored));
+        setActiveTab('home'); // กลับหน้าบ้านเสมอเมื่อเปิดแอป
       }
     } catch {
       localStorage.removeItem('pmiProfile');
     }
   }, []);
 
-  const fetchPersonalData = useCallback(async (userId) => {
+  const fetchPersonalHealth = useCallback(async (userId) => {
     if (!userId) return;
     setIsDashboardLoading(true);
     try {
@@ -130,7 +143,7 @@ function App() {
       setStats(statsData);
       setHistory(historyData);
     } catch (err) {
-      console.error('โหลดข้อมูลส่วนตัวไม่สำเร็จ:', err);
+      console.error('โหลดข้อมูลสุขภาพไม่สำเร็จ:', err);
     } finally {
       setIsDashboardLoading(false);
     }
@@ -147,28 +160,54 @@ function App() {
     }
   }, []);
 
+  // เชื่อม Presence + โหลดข้อมูลแจ้งเตือนและสุขภาพเบื้องหลัง
   useEffect(() => {
     if (backendStatus === 'ready' && loggedInProfile?.id) {
-      fetchPersonalData(loggedInProfile.id);
+      fetchPersonalHealth(loggedInProfile.id);
       fetchUserNotifications(loggedInProfile.id);
 
-      // เช็กแจ้งเตือนใหม่ทุก 60 วินาที
+      const es = new EventSource(api.getChatStreamUrl(loggedInProfile.id));
+      es.addEventListener('connected', (ev) => {
+        try {
+          const d = JSON.parse(ev.data);
+          if (Array.isArray(d.onlineUserIds)) setOnlineUserIds(d.onlineUserIds);
+        } catch {
+          // ignore
+        }
+      });
+      es.addEventListener('presence', (ev) => {
+        try {
+          const d = JSON.parse(ev.data);
+          if (Array.isArray(d.onlineUserIds)) setOnlineUserIds(d.onlineUserIds);
+        } catch {
+          // ignore
+        }
+      });
+      es.addEventListener('new_message', () => {
+        fetchUserNotifications(loggedInProfile.id);
+      });
+
       const timer = setInterval(() => {
         fetchUserNotifications(loggedInProfile.id);
       }, 60 * 1000);
-      return () => clearInterval(timer);
+
+      return () => {
+        es.close();
+        clearInterval(timer);
+      };
     }
-  }, [backendStatus, loggedInProfile?.id, fetchPersonalData, fetchUserNotifications]);
+  }, [backendStatus, loggedInProfile?.id, fetchPersonalHealth, fetchUserNotifications]);
 
   const handleSelectProfile = (profile) => {
     setLoggedInProfile(profile);
     localStorage.setItem('pmiProfile', JSON.stringify(profile));
-    setActiveTab('family');
+    setActiveTab('home'); // เปิดเข้าหน้าบ้านเสมอ
   };
 
   const handleLogout = () => {
     setLoggedInProfile(null);
     localStorage.removeItem('pmiProfile');
+    setActiveTab('home');
     loadProfiles();
   };
 
@@ -186,6 +225,11 @@ function App() {
       new Set([...(loggedInProfile.unlockedItems || []), ...newItems])
     );
     handleProfileUpdated({ ...loggedInProfile, unlockedItems: merged });
+  };
+
+  const handleOpenChatRoom = (roomId) => {
+    setActiveChatRoomId(roomId || 'family');
+    setActiveTab('chat');
   };
 
   if (backendStatus === 'checking') return <BackendLoadingScreen />;
@@ -217,29 +261,52 @@ function App() {
 
   return (
     <div className="min-h-screen bg-polka font-Kanit pb-28">
-      {/* Header ด้านบนพร้อมอวตารและปุ่มสลับคน / หลังบ้าน */}
+      {/* Header ด้านบน: อวตาร + กระดิ่งแจ้งเตือน + หลังบ้าน + สลับโปรไฟล์ */}
       <header className="bg-white/90 backdrop-blur-md px-4 py-3 shadow-sm sticky top-0 z-20 rounded-b-[2rem] border-b border-emerald-50 no-print">
         <div className="max-w-xl mx-auto flex justify-between items-center gap-2">
           <button
             type="button"
-            onClick={() => setActiveTab('customize')}
+            onClick={() => setActiveTab('home')}
             className="flex items-center gap-3 text-left group min-w-0"
-            title="แตะเพื่อแต่งตัวหรือเปลี่ยนชื่อเล่น"
+            title="กลับหน้าบ้าน"
           >
             <AvatarRenderer
               avatar={loggedInProfile.avatar}
-              size={50}
+              size={48}
               className="group-hover:scale-105 transition-transform"
             />
             <div className="min-w-0">
-              <div className="text-xs text-emerald-500 font-bold">สวัสดีจ้า 🍵</div>
+              <div className="text-xs text-emerald-500 font-bold">🏡 บ้านของเรา</div>
               <div className="text-lg font-extrabold text-gray-800 truncate">
                 {loggedInProfile.displayName || loggedInProfile.name}
               </div>
             </div>
           </button>
 
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-1.5 shrink-0">
+            {/* กระดิ่งแจ้งเตือน */}
+            <button
+              type="button"
+              onClick={() => {
+                setActiveTab(activeTab === 'notifications' ? 'home' : 'notifications');
+                fetchUserNotifications(loggedInProfile.id);
+              }}
+              className={`relative w-10 h-10 rounded-full flex items-center justify-center transition-colors text-lg ${
+                activeTab === 'notifications'
+                  ? 'bg-emerald-500 text-white'
+                  : 'bg-amber-50 hover:bg-amber-100 text-amber-600'
+              }`}
+              title="กล่องแจ้งเตือน"
+            >
+              🔔
+              {unreadCount > 0 && (
+                <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 bg-rose-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center">
+                  {unreadCount > 9 ? '9+' : unreadCount}
+                </span>
+              )}
+            </button>
+
+            {/* ปุ่มเข้าหลังบ้านส่งแจ้งเตือน */}
             <button
               type="button"
               onClick={() => setShowAdmin(true)}
@@ -248,39 +315,100 @@ function App() {
             >
               ⚙️
             </button>
+
             <button
               type="button"
               onClick={handleLogout}
               className="px-3 h-10 bg-emerald-50 hover:bg-rose-50 text-emerald-700 hover:text-rose-500 rounded-full flex items-center justify-center transition-colors text-xs font-bold"
               title="เปลี่ยนโปรไฟล์"
             >
-              สลับคน 🔄
+              สลับคน
             </button>
           </div>
         </div>
       </header>
 
-      {/* เนื้อหาหลักตามแท็บที่เลือก */}
+      {/* เนื้อหาหลักตามแท็บ */}
       <main className="max-w-xl mx-auto p-4 mt-1">
-        {activeTab === 'family' && (
-          <FamilyBoard
+        {activeTab === 'home' && (
+          <FamilyHomeTab
             currentProfile={loggedInProfile}
-            onGoToLog={() => setActiveTab('dashboard')}
+            profiles={profiles}
+            onlineUserIds={onlineUserIds}
+            onOpenChatRoom={handleOpenChatRoom}
+            onOpenAlbum={() => setShowAlbum(true)}
+            onGoToHealth={() => setActiveTab('health')}
+            onProfileUpdated={handleProfileUpdated}
+            onGiftCelebration={(g) => setCelebrationGift(g)}
           />
         )}
 
-        {activeTab === 'dashboard' && (
-          <DashboardTab
-            profile={loggedInProfile}
-            stats={stats}
-            history={history}
-            isLoading={isDashboardLoading}
-            onDataChanged={() => {
-              fetchPersonalData(loggedInProfile.id);
-              fetchUserNotifications(loggedInProfile.id);
-            }}
-            onUnlockedItems={handleUnlockedItems}
+        {activeTab === 'chat' && (
+          <FamilyChat
+            currentProfile={loggedInProfile}
+            profiles={profiles}
+            initialRoomId={activeChatRoomId}
+            onRoomChange={setActiveChatRoomId}
+            onGiftCelebration={(g) => setCelebrationGift(g)}
+            onOpenAlbum={() => setShowAlbum(true)}
           />
+        )}
+
+        {activeTab === 'gifts' && (
+          <GiftWalletTab
+            currentProfile={loggedInProfile}
+            profiles={profiles}
+            onGiftCelebration={(g) => setCelebrationGift(g)}
+          />
+        )}
+
+        {/* แท็บสุขภาพ (ฟีเจอร์รอง — ยังครบทั้งบันทึกส่วนตัวและดูภาพรวมความดันบ้าน) */}
+        {activeTab === 'health' && (
+          <div className="space-y-4">
+            <div className="grid grid-cols-2 gap-1.5 bg-white p-1.5 rounded-2xl shadow-sm border border-emerald-50 no-print">
+              <button
+                type="button"
+                onClick={() => setHealthSubTab('my')}
+                className={`py-2.5 rounded-xl text-sm font-bold transition-all ${
+                  healthSubTab === 'my'
+                    ? 'bg-emerald-500 text-white shadow-sm'
+                    : 'text-gray-500 hover:bg-emerald-50'
+                }`}
+              >
+                📝 บันทึกความดันของฉัน
+              </button>
+              <button
+                type="button"
+                onClick={() => setHealthSubTab('family_bp')}
+                className={`py-2.5 rounded-xl text-sm font-bold transition-all ${
+                  healthSubTab === 'family_bp'
+                    ? 'bg-emerald-500 text-white shadow-sm'
+                    : 'text-gray-500 hover:bg-emerald-50'
+                }`}
+              >
+                🩺 สุขภาพทุกคนในบ้าน
+              </button>
+            </div>
+
+            {healthSubTab === 'my' ? (
+              <DashboardTab
+                profile={loggedInProfile}
+                stats={stats}
+                history={history}
+                isLoading={isDashboardLoading}
+                onDataChanged={() => {
+                  fetchPersonalHealth(loggedInProfile.id);
+                  fetchUserNotifications(loggedInProfile.id);
+                }}
+                onUnlockedItems={handleUnlockedItems}
+              />
+            ) : (
+              <FamilyBoard
+                currentProfile={loggedInProfile}
+                onGoToLog={() => setHealthSubTab('my')}
+              />
+            )}
+          </div>
         )}
 
         {activeTab === 'customize' && (
@@ -301,16 +429,23 @@ function App() {
         )}
       </main>
 
-      {/* แถบเมนูด้านล่าง */}
+      {/* Modal อัลบั้มความทรงจำ */}
+      <PhotoAlbumModal
+        isOpen={showAlbum}
+        onClose={() => setShowAlbum(false)}
+        currentProfile={loggedInProfile}
+      />
+
+      {/* เอฟเฟกต์ฉลองส่งของขวัญ */}
+      <GiftCelebrationOverlay
+        gift={celebrationGift}
+        onClose={() => setCelebrationGift(null)}
+      />
+
+      {/* แถบเมนูด้านล่าง (5 แท็บ Communication-First) */}
       <BottomNav
-        activeTab={activeTab}
-        onChangeTab={(nextTab) => {
-          setActiveTab(nextTab);
-          if (nextTab === 'notifications') {
-            fetchUserNotifications(loggedInProfile.id);
-          }
-        }}
-        unreadCount={unreadCount}
+        activeTab={activeTab === 'notifications' ? 'home' : activeTab}
+        onChangeTab={(nextTab) => setActiveTab(nextTab)}
       />
     </div>
   );

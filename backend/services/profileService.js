@@ -31,6 +31,7 @@ function normalizeUserDoc(id, data = {}) {
     name: data.displayName || def.displayName, // backward compatibility
     emoji: data.emoji || def.emoji,
     role: typeof data.role === 'string' ? data.role : def.role,
+    moodStatus: typeof data.moodStatus === 'string' ? data.moodStatus : '',
     isAdmin: typeof data.isAdmin === 'boolean' ? data.isAdmin : def.isAdmin,
     order: typeof data.order === 'number' ? data.order : def.order,
     avatar: sanitizeAvatar(data.avatar || def.avatar, def.avatar),
@@ -134,6 +135,10 @@ async function updateProfile(userId, updates) {
     payload.role = trimmedRole;
   }
 
+  if (typeof updates.moodStatus === 'string') {
+    payload.moodStatus = updates.moodStatus.trim().slice(0, 60);
+  }
+
   if (updates.avatar && typeof updates.avatar === 'object') {
     payload.avatar = sanitizeAvatar(updates.avatar, existing.avatar);
   }
@@ -192,6 +197,7 @@ function toPublicProfile(profile) {
     name: profile.displayName,
     emoji: profile.emoji,
     role: profile.role,
+    moodStatus: profile.moodStatus || '',
     isAdmin: profile.isAdmin,
     order: profile.order,
     avatar: profile.avatar,

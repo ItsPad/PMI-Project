@@ -1,0 +1,225 @@
+const express = require('express');
+const { getDb } = require('../config/firebase');
+const { getAllProfiles, toPublicProfile } = require('../services/profileService');
+const { dispatchNotification } = require('../services/notificationService');
+const { getThaiDateKey, formatThaiDateTime } = require('../utils/pressure');
+const { FAMILY_ROOM_ID, createChatMessage } = require('../utils/chatHelpers');
+
+const router = express.Router();
+
+const DAILY_QUESTIONS = [
+  'วันนี้มีเรื่องเล็กๆ อะไรที่ทำให้ยิ้มได้บ้าง? 😊',
+  'มื้ออร่อยที่สุดของวันนี้คือเมนูอะไร? 🍲',
+  'วันหยุดนี้ถ้าไปเที่ยวด้วยกัน อยากไปที่ไหนที่สุด? 🚗',
+  'ตอนนี้ในหัวกำลังคิดถึงเรื่องอะไรอยู่? 💭',
+  'อยากบอกขอบคุณเรื่องอะไรกับคนในบ้านวันนี้? 💚',
+  'ถ้าให้เลือกกินของหวาน 1 อย่างตอนนี้ จะเลือกอะไร? 🍰',
+  'วันนี้ได้พักผ่อนหรือนอนหลับสบายไหม? 🌙',
+  'มีเพลงหรือหนังเรื่องไหนที่ช่วงนี้ชอบเป็นพิเศษไหม? 🎬',
+  'อยากให้มื้อเย็นหน้าบ้านเราทำกับข้าวอะไรดี? 🍳',
+  'วันนี้มีเรื่องอะไรอยากเล่าให้คนในบ้านฟังบ้าง? 🗣️',
+  'อากาศวันนี้เป็นยังไงบ้าง ดูแลตัวเองกันด้วยนะ ☀️',
+  'ความทรงจำกับครอบครัวที่นึกถึงทีไรก็ยิ้มคือเรื่องอะไร? 🏡',
+];
+
+function getQuestionForDateKey(dateKey) {
+  let hash = 0;
+  for (let i = 0; i < dateKey.length; i++) {
+    hash = (hash * 31 + dateKey.charCodeAt(i)) % 100000;
+  }
+  return DAILY_QUESTIONS[hash % DAILY_QUESTIONS.length];
+}
+
+// ดึงคำถามประจำวัน + คำตอบของทุกคนในบ้าน
+router.get('/moments/daily-prompt', async (req, res) => {
+  try {
+    const db = getDb();
+    const dateKey = getThaiDateKey(new Date());
+    const [docSnap, profiles] = await Promise.all([
+      db.collection('daily_prompts').doc(dateKey).get(),
+      getAllProfiles(),
+    ]);
+
+    const profileMap = profiles.reduce((acc, p) => {
+      acc[p.id] = toPublicProfile(p);
+      return acc;
+    }, {});
+
+    const question = docSnap.exists
+      ? docSnap.data().question
+      : getQuestionForDateKey(dateKey);
+
+    const rawAnswers = docSnap.exists && Array.isArray(docSnap.data().answers)
+      ? docSnap.data().answers
+      : [];
+
+    const answers = rawAnswers.map((a) => ({
+      ...a,
+      author: profileMap[a.userId] || { id: a.userId, displayName: a.userId },
+    }));
+
+    res.status(200).json({ dateKey, question, answers });
+  } catch (error) {
+    console.error('❌ โหลดคำถามประจำวันไม่สำเร็จ:', error.message);
+    res.status(500).json({ message: '❌ ไม่สามารถโหลดคำถามประจำวันได้' });
+  }
+});
+
+// ตอบคำถามประจำวัน
+router.post('/moments/daily-prompt/answer', async (req, res) => {
+  const { userId, text } = req.body;
+  if (!userId || !text || !text.trim()) {
+    return res.status(400).json({ message: '⚠️ กรุณาพิมพ์คำตอบก่อนส่งน้า' });
+  }
+
+  try {
+    const db = getDb();
+    const dateKey = getThaiDateKey(new Date());
+    const ref = db.collection('daily_prompts').doc(dateKey);
+    const snap = await ref.get();
+
+    const question = snap.exists ? snap.data().question : getQuestionForDateKey(dateKey);
+    const existing = snap.exists && Array.isArray(snap.data().answers) ? snap.data().answers : [];
+
+    const cleanText = text.trim().slice(0, 200);
+    const filtered = existing.filter((a) => a.userId !== userId);
+    filtered.push({
+      userId,
+      text: cleanText,
+      createdAt: formatThaiDateTime(new Date()),
+    });
+
+    await ref.set({ dateKey, question, answers: filtered, updatedAt: new Date() }, { merge: true });
+
+    res.status(201).json({
+      message: '💬 บันทึกคำตอบประจำวันเรียบร้อยแล้ว!',
+      dateKey,
+      question,
+      answers: filtered,
+    });
+  } catch (error) {
+    console.error('❌ บันทึกคำตอบประจำวันไม่สำเร็จ:', error.message);
+    res.status(500).json({ message: '❌ ไม่สามารถบันทึกคำตอบได้' });
+  }
+});
+
+// ดึงวันสำคัญและนับถอยหลัง
+router.get('/moments/events', async (req, res) => {
+  try {
+    const db = getDb();
+    const snap = await db.collection('family_events').get();
+    const todayKey = getThaiDateKey(new Date());
+    const todayDate = new Date(`${todayKey}T00:00:00+07:00`);
+
+    const events = snap.docs
+      .map((doc) => {
+        const d = doc.data();
+        let targetDate = new Date(`${d.eventDate}T00:00:00+07:00`);
+
+        // ถ้าตั้งให้วนทุกปี (เช่น วันเกิด) และผ่านปีนี้ไปแล้ว ให้ขยับไปปีหน้า
+        if (d.repeatYearly && targetDate < todayDate) {
+          const [, mm, dd] = String(d.eventDate).split('-');
+          const thisYearTarget = new Date(`${todayDate.getFullYear()}-${mm}-${dd}T00:00:00+07:00`);
+          targetDate =
+            thisYearTarget >= todayDate
+              ? thisYearTarget
+              : new Date(`${todayDate.getFullYear() + 1}-${mm}-${dd}T00:00:00+07:00`);
+        }
+
+        const diffDays = Math.ceil((targetDate.getTime() - todayDate.getTime()) / (24 * 60 * 60 * 1000));
+        return {
+          id: doc.id,
+          title: d.title,
+          emoji: d.emoji || '🎉',
+          eventDate: d.eventDate,
+          repeatYearly: Boolean(d.repeatYearly),
+          createdBy: d.createdBy || null,
+          daysLeft: diffDays,
+        };
+      })
+      .sort((a, b) => a.daysLeft - b.daysLeft);
+
+    res.status(200).json(events);
+  } catch (error) {
+    console.error('❌ โหลดวันสำคัญไม่สำเร็จ:', error.message);
+    res.status(500).json({ message: '❌ ไม่สามารถโหลดวันสำคัญได้' });
+  }
+});
+
+// เพิ่มวันสำคัญของบ้าน
+router.post('/moments/events', async (req, res) => {
+  const { title, emoji = '🎂', eventDate, repeatYearly = false, createdBy = null } = req.body;
+  if (!title || !eventDate || !/^\d{4}-\d{2}-\d{2}$/.test(eventDate)) {
+    return res.status(400).json({ message: '⚠️ กรุณาระบุชื่อวันสำคัญและวันที่ (YYYY-MM-DD)' });
+  }
+
+  try {
+    const db = getDb();
+    const payload = {
+      title: String(title).trim().slice(0, 80),
+      emoji: String(emoji).slice(0, 8),
+      eventDate,
+      repeatYearly: Boolean(repeatYearly),
+      createdBy,
+      createdAt: new Date(),
+    };
+    const ref = await db.collection('family_events').add(payload);
+    res.status(201).json({ message: '📅 เพิ่มวันสำคัญเรียบร้อย!', event: { id: ref.id, ...payload } });
+  } catch (error) {
+    res.status(500).json({ message: '❌ ไม่สามารถเพิ่มวันสำคัญได้' });
+  }
+});
+
+// ลบวันสำคัญ
+router.delete('/moments/events/:id', async (req, res) => {
+  try {
+    const db = getDb();
+    await db.collection('family_events').doc(req.params.id).delete();
+    res.status(200).json({ message: '🗑️ ลบวันสำคัญเรียบร้อย' });
+  } catch {
+    res.status(500).json({ message: '❌ ลบวันสำคัญไม่สำเร็จ' });
+  }
+});
+
+// ปุ่มส่งความคิดถึง 1 แตะ (Miss You Poke)
+router.post('/moments/poke', async (req, res) => {
+  const { fromUserId, toUserId } = req.body;
+  if (!fromUserId || !toUserId) {
+    return res.status(400).json({ message: '⚠️ กรุณาระบุผู้ส่งและผู้รับ' });
+  }
+
+  try {
+    const profiles = await getAllProfiles();
+    const sender = profiles.find((p) => p.id === fromUserId);
+    const receiver = profiles.find((p) => p.id === toUserId);
+    if (!sender || !receiver) {
+      return res.status(404).json({ message: '⚠️ ไม่พบสมาชิกที่ระบุ' });
+    }
+
+    await dispatchNotification({
+      title: `💓 ${sender.displayName} กำลังคิดถึงคุณนะ!`,
+      body: `${sender.displayName} แตะส่งความคิดถึงให้ ${receiver.displayName} จากหน้าบ้าน 🏡💕`,
+      category: 'care',
+      targetUserIds: [toUserId],
+      senderUserId: fromUserId,
+      channels: ['in_app', 'web_push', 'line'],
+    });
+
+    // ส่งข้อความน่ารักๆ เข้าห้องกลุ่มด้วย
+    await createChatMessage({
+      roomId: FAMILY_ROOM_ID,
+      senderId: fromUserId,
+      type: 'quick',
+      text: `💓 ส่งความคิดถึงไปหา ${receiver.displayName} น้าาา`,
+    });
+
+    res.status(200).json({
+      message: `💓 ส่งความคิดถึงไปหา ${receiver.displayName} เรียบร้อยแล้ว!`,
+    });
+  } catch (error) {
+    console.error('❌ ส่งความคิดถึงไม่สำเร็จ:', error.message);
+    res.status(500).json({ message: '❌ ส่งความคิดถึงไม่สำเร็จ' });
+  }
+});
+
+module.exports = router;

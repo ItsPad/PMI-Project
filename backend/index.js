@@ -10,6 +10,10 @@ const profileRoutes = require('./routes/profiles');
 const pressureRoutes = require('./routes/pressures');
 const familyRoutes = require('./routes/family');
 const notificationRoutes = require('./routes/notifications');
+const chatRoutes = require('./routes/chat');
+const mediaRoutes = require('./routes/media');
+const giftRoutes = require('./routes/gifts');
+const momentRoutes = require('./routes/moments');
 const adminRoutes = require('./routes/admin');
 const cronRoutes = require('./routes/cron');
 
@@ -67,16 +71,16 @@ app.use(
   })
 );
 
-app.use(express.json({ limit: '1mb' }));
+app.use(express.json({ limit: '4mb' }));
 app.use('/api/', apiLimiter);
 
 // --- Health Check ---
 app.get('/', (req, res) => {
-  res.status(200).send('🎉 PMI Project Family Backend กำลังทำงาน! (v5 Family + Avatar + Notification Admin)');
+  res.status(200).send('🎉 PMI Project Family Hub Backend กำลังทำงาน! (v6 Family House + Chat + Gifts + Health)');
 });
 
 app.get('/api/health', (req, res) => {
-  res.status(200).json({ status: 'ok', version: '5.0.0', timestamp: new Date().toISOString() });
+  res.status(200).json({ status: 'ok', version: '6.0.0', timestamp: new Date().toISOString() });
 });
 
 // --- API Routes ---
@@ -84,6 +88,10 @@ app.use('/api', profileRoutes);
 app.use('/api', pressureRoutes);
 app.use('/api', familyRoutes);
 app.use('/api', notificationRoutes);
+app.use('/api', chatRoutes);
+app.use('/api', mediaRoutes);
+app.use('/api', giftRoutes);
+app.use('/api', momentRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/cron', cronRoutes);
 

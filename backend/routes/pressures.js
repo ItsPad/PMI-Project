@@ -9,6 +9,7 @@ const {
   calculateStreak,
 } = require('../utils/pressure');
 const { getUnlockedItemIdsByStreak } = require('../utils/avatarCatalog');
+const { FAMILY_ROOM_ID, createChatMessage } = require('../utils/chatHelpers');
 
 const router = express.Router();
 
@@ -130,8 +131,16 @@ router.post('/submit-pressure', async (req, res) => {
 
     // ส่งแจ้งเตือนแบบ async (ไม่ให้ผู้ใช้ต้องรอ)
     getDisplayName(userId)
-      .then((userName) =>
-        notifyPressureSubmission({
+      .then((userName) => {
+        if (isUrgent) {
+          createChatMessage({
+            roomId: FAMILY_ROOM_ID,
+            senderId: userId,
+            type: 'health_alert',
+            text: `🚨 บันทึกความดัน ${newEntry.systolic}/${newEntry.diastolic} mmHg (${assessment})${feelingValue ? ` • รู้สึก: ${feelingValue}` : ''} — ฝากคนในบ้านทักถามไถ่กันหน่อยนะ 💚`,
+          }).catch(() => {});
+        }
+        return notifyPressureSubmission({
           userId,
           userName,
           systolic: newEntry.systolic,
@@ -142,8 +151,8 @@ router.post('/submit-pressure', async (req, res) => {
           tookMedication: medValue,
           assessment,
           isUrgent,
-        })
-      )
+        });
+      })
       .catch((notifyError) => {
         console.error('❌ เกิด Error ตอนส่งแจ้งเตือน:', notifyError.message);
       });

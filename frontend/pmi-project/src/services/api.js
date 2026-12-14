@@ -1,6 +1,14 @@
 export const BACKEND_API_URL =
   import.meta.env.VITE_API_URL || 'https://pmi-project.onrender.com';
 
+export function resolveMediaUrl(url) {
+  if (!url) return '';
+  if (url.startsWith('http://') || url.startsWith('https://') || url.startsWith('data:')) {
+    return url;
+  }
+  return `${BACKEND_API_URL}${url}`;
+}
+
 async function request(path, options = {}) {
   const res = await fetch(`${BACKEND_API_URL}${path}`, {
     ...options,
@@ -39,7 +47,76 @@ export const api = {
       body: JSON.stringify(payload),
     }),
 
-  // Blood Pressure & Stats
+  // Chat (Group & 1-on-1 DM)
+  getChatStreamUrl: (userId) =>
+    `${BACKEND_API_URL}/api/chat/stream?userId=${encodeURIComponent(userId)}`,
+  getChatRooms: (userId) => request(`/api/chat/rooms/${encodeURIComponent(userId)}`),
+  getChatMessages: (roomId, userId, limit = 40) =>
+    request(
+      `/api/chat/messages?roomId=${encodeURIComponent(roomId)}&userId=${encodeURIComponent(userId)}&limit=${limit}`
+    ),
+  sendChatMessage: (payload) =>
+    request('/api/chat/messages', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  reactToChatMessage: (messageId, payload) =>
+    request(`/api/chat/messages/${messageId}/react`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  deleteChatMessage: (messageId, roomId, userId) =>
+    request(
+      `/api/chat/messages/${messageId}?roomId=${encodeURIComponent(roomId)}&userId=${encodeURIComponent(userId)}`,
+      { method: 'DELETE' }
+    ),
+
+  // Media & Photo Album
+  uploadAlbumPhoto: (payload) =>
+    request('/api/media/upload', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  getAlbum: () => request('/api/album'),
+
+  // Free Gifts & Real-Life Coupons
+  getGiftCatalog: () => request('/api/gifts/catalog'),
+  getGifts: (userId) => request(`/api/gifts?userId=${encodeURIComponent(userId)}`),
+  sendGift: (payload) =>
+    request('/api/gifts/send', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  redeemGift: (giftId, userId) =>
+    request(`/api/gifts/${giftId}/redeem`, {
+      method: 'POST',
+      body: JSON.stringify({ userId }),
+    }),
+
+  // Family Moments (Daily Prompt, Events, Miss-You Poke)
+  getDailyPrompt: () => request('/api/moments/daily-prompt'),
+  answerDailyPrompt: (payload) =>
+    request('/api/moments/daily-prompt/answer', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  getEvents: () => request('/api/moments/events'),
+  createEvent: (payload) =>
+    request('/api/moments/events', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  deleteEvent: (id) =>
+    request(`/api/moments/events/${id}`, {
+      method: 'DELETE',
+    }),
+  sendPoke: (fromUserId, toUserId) =>
+    request('/api/moments/poke', {
+      method: 'POST',
+      body: JSON.stringify({ fromUserId, toUserId }),
+    }),
+
+  // Secondary Feature: Blood Pressure & Stats
   getStats: (userId) => request(`/api/stats/${userId}`),
   getPressures: (userId, limit = 15) => request(`/api/pressures/${userId}?limit=${limit}`),
   getSummary: (userId, days = 30) => request(`/api/summary/${userId}?days=${days}`),
@@ -52,8 +129,6 @@ export const api = {
     request(`/api/pressures/${id}`, {
       method: 'DELETE',
     }),
-
-  // Family Board & Reactions
   getFamilyOverview: () => request('/api/family/overview'),
   reactToPressure: (entryId, payload) =>
     request(`/api/pressures/${entryId}/react`, {

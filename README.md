@@ -1,10 +1,12 @@
-# PMI-Project — สมุดสุขภาพครอบครัว (Family Health & Notification App)
+# PMI-Project — แอปสื่อสารและเชื่อมความสัมพันธ์ครอบครัว (Family Hub)
 
-แอปบันทึกความดันและพื้นที่ห่วงใยสำหรับคนในครอบครัว มาพร้อม:
-- 🏡 **กระดานบ้านเรา**: ดูสถานะการเช็คอิน อารมณ์ และความดันของทุกคนในบ้าน พร้อมส่งกำลังใจ (`❤️`, `👏`, `💧`, `🫂`) และฝากข้อความห่วงใย
-- 🎨 **ห้องแต่งตัวอวตาร & ตั้งชื่อเล่นเอง**: ปรับแต่งตัวละคร (สีผิว, ทรงผม, ชุด, แว่น, หมวก, กรอบ) และเปลี่ยน Username/สถานะได้เอง พร้อมปลดล็อกของแต่งตัวพิเศษจาก Streak
-- 🩺 **บันทึกความดัน + ชีพจร + สถานะทานยา + รายงานสรุปพบแพทย์**
-- ⚙️ **ระบบหลังบ้านแจ้งเตือน (`/admin`)**: ส่งแจ้งเตือนทันที, ตั้งเวลาเตือนอัตโนมัติ (Smart Reminder เฉพาะคนที่ยังไม่วัด), ดูประวัติการส่ง และรองรับหลายช่องทาง (**In-App, Discord, LINE Messaging API, Web Push PWA**)
+แอปสำหรับครอบครัวที่เน้นการสื่อสารและความอบอุ่นเป็นหลัก พร้อมมุมดูแลสุขภาพและระบบหลังบ้านแจ้งเตือน:
+- 🏡 **หน้าบ้านครอบครัว (Home-First & Modular สำหรับ Dev)**: เปิดแอปมาเจอหน้าบ้านเสมอ พร้อมอวตารทุกคน สถานะฟองคำพูด ปุ่มส่งความคิดถึง คำถามประจำวัน อัลบั้มรูป และนับถอยหลังวันสำคัญ (Dev แต่งบ้าน/เปลี่ยนธีมได้ที่ `frontend/pmi-project/src/components/house/houseTheme.js`)
+- 💬 **แชทกลุ่มครอบครัว + แชทส่วนตัว 1-ต่อ-1 (Real-time SSE)**: ส่งข้อความ ส่งรูปภาพ ปุ่มทักด่วน 1 แตะ รีแอคชัน และตอบกลับ
+- 🎁 **ของขวัญ & คูปองความรักใช้ได้จริง (ส่งฟรีทุกชิ้น ไม่มีระบบแต้ม)**: ส่งช่อดอกไม้ กาแฟ หรือคูปองนวดไหล่/เลี้ยงข้าว พร้อมปุ่มกดใช้คูปองจริง
+- 🎨 **ห้องแต่งตัวอวตาร & ตั้งชื่อเล่นเอง**
+- 🩺 **มุมสุขภาพ (ฟีเจอร์รอง)**: บันทึกความดัน, ชีพจร, ทานยา, กราฟ และรายงานสรุปพบแพทย์
+- ⚙️ **ระบบหลังบ้านแจ้งเตือน (`/admin`)**: ส่งแจ้งเตือนทันที, ตั้งเวลาเตือนอัตโนมัติ (Smart Reminder) และรองรับ In-App, Discord, LINE Messaging API, Web Push (PWA)
 
 ---
 
@@ -30,30 +32,31 @@ npm run dev
 PORT=3000
 
 # 1. Firebase Firestore (เลือกอย่างใดอย่างหนึ่ง)
-# สำหรับ Render (ใส่ JSON string ทั้งก้อน)
 FIREBASE_SERVICE_ACCOUNT='{"type":"service_account",...}'
-# หรือสำหรับ Local (วางไฟล์ .json ไว้ในโฟลเดอร์ backend/)
 FIREBASE_SERVICE_ACCOUNT_FILENAME='your-firebase-adminsdk-key.json'
 
 # 2. ความปลอดภัยระบบหลังบ้าน & Cron
-ADMIN_PIN='123456'
-ADMIN_TOKEN_SECRET='change-this-to-a-long-random-secret'
-CRON_SECRET='change-this-to-cron-secret'
+ADMIN_PIN=123456
+ADMIN_TOKEN_SECRET=change-this-to-a-long-random-secret
+CRON_SECRET=change-this-to-cron-secret
 
-# 3. ช่องทางแจ้งเตือน (ตั้งค่าเฉพาะช่องทางที่ต้องการเปิดใช้)
-DISCORD_WEBHOOK_URL='https://discord.com/api/webhooks/...'
+# 3. ช่องทางแจ้งเตือน (ตั้งเฉพาะที่ใช้งาน)
+DISCORD_WEBHOOK_URL=https://discord.com/api/webhooks/...
+LINE_CHANNEL_ACCESS_TOKEN=your_line_channel_access_token
+LINE_FAMILY_GROUP_ID=Cxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+VAPID_PUBLIC_KEY=your_vapid_public_key
+VAPID_PRIVATE_KEY=your_vapid_private_key
+VAPID_SUBJECT=mailto:family@example.com
 
-# LINE Messaging API (จาก LINE Official Account)
-LINE_CHANNEL_ACCESS_TOKEN='your_line_channel_access_token'
-LINE_FAMILY_GROUP_ID='Cxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
-
-# Web Push (สร้างได้ด้วยคำสั่ง: npx web-push generate-vapid-keys)
-VAPID_PUBLIC_KEY='your_vapid_public_key'
-VAPID_PRIVATE_KEY='your_vapid_private_key'
-VAPID_SUBJECT='mailto:family@example.com'
+# 4. (Optional) ขยายพื้นที่เก็บรูปภาพเป็น 25GB ฟรีด้วย Cloudinary
+# หากไม่ได้ตั้งค่า ระบบจะบีบอัดรูปและเก็บใน Firestore (chat_media) ให้อัตโนมัติ
+CLOUDINARY_CLOUD_NAME=
+CLOUDINARY_API_KEY=
+CLOUDINARY_API_SECRET=
 ```
 
-## การตั้งเวลาแจ้งเตือนอัตโนมัติบน Render Free Tier
-โปรเจกต์มีไฟล์ `.github/workflows/notification-cron.yml` ที่รันทุก 30 นาทีเพื่อปลุกเซิร์ฟเวอร์และประมวลผลตารางแจ้งเตือนตามเวลาไทย (`Asia/Bangkok`) เพียงเพิ่ม Repository Secrets ใน GitHub:
-- `PMI_BACKEND_URL` (เช่น `https://pmi-project.onrender.com`)
-- `PMI_CRON_SECRET` (ให้ตรงกับ `CRON_SECRET` บน Render)
+## คู่มือ Dev แต่งบ้าน (Modular House Component)
+ไฟล์ทั้งหมดของหน้าบ้านแยกไว้ที่ `frontend/pmi-project/src/components/house/`:
+- `houseTheme.js` — ตั้งชื่อป้ายหน้าบ้าน, เลือกธีม (`auto` / `cozy` / `sunset` / `night` / `christmas`), เปิด/ปิดของตกแต่ง หรือสลับใช้รูปบ้านสำเร็จรูป (`useCustomArtwork: true`)
+- `HouseLayers.jsx` — แก้ชิ้นส่วนท้องฟ้า ตัวบ้าน และสนามหญ้า
+- `FamilyHouseScene.jsx` — Composite หลักของฉากบ้านที่รวมอวตารและปุ่มโต้ตอบ
