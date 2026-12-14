@@ -45,8 +45,16 @@ function getChannelCapabilities() {
   };
 }
 
-// --- 1. ส่งไปที่ Discord Webhook ---
-async function sendToDiscord({ title, body, category, fields = [], color }) {
+// --- 1. ส่งไปที่ Discord Webhook (รองรับทั้งข้อความ Embed และแนบรูปภาพ) ---
+async function sendToDiscord({
+  title,
+  body,
+  category,
+  fields = [],
+  color,
+  imageDataUrl = null,
+  imageUrl = null,
+}) {
   const webhookUrl = process.env.DISCORD_WEBHOOK_URL;
   if (!webhookUrl) {
     return { status: 'skipped', reason: 'ยังไม่ได้ตั้งค่า DISCORD_WEBHOOK_URL' };
@@ -55,13 +63,14 @@ async function sendToDiscord({ title, body, category, fields = [], color }) {
   const categoryColorMap = {
     alert: 15158332, // แดง
     care: 15277667, // ชมพู
+    checkin: 16098851, // ส้มอบอุ่น
     reminder: 15844367, // เหลือง
     broadcast: 3066993, // เขียว
     pressure: 3447003, // ฟ้า
   };
 
   const embed = {
-    title: title || '🔔 แจ้งเตือนจากสมุดสุขภาพครอบครัว',
+    title: title || '🔔 แจ้งเตือนจากบ้านของเรา',
     description: body || undefined,
     color: color || categoryColorMap[category] || 3066993,
     timestamp: new Date().toISOString(),
@@ -72,11 +81,40 @@ async function sendToDiscord({ title, body, category, fields = [], color }) {
   }
 
   try {
-    const response = await fetch(webhookUrl, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ embeds: [embed] }),
-    });
+    // กรณีมีรูปภาพ base64 (เช่น ตอนเช็คอิน) — แนบไฟล์ไปกับ multipart/form-data เพื่อให้รูปขึ้นบน Discord ทันทีทั้ง Local และ Production
+    const dataMatch =
+      typeof imageDataUrl === 'string'
+        ? imageDataUrl.match(/^data:(image\/([a-zA-Z0-9.+-]+));base64,(.+)$/)
+        : null;
+
+    let response;
+    if (dataMatch && typeof FormData !== 'undefined' && typeof Blob !== 'undefined') {
+      const mimeType = dataMatch[1].toLowerCase();
+      const rawSubType = dataMatch[2].toLowerCase().replace('jpeg', 'jpg');
+      const ext = ['jpg', 'png', 'webp', 'gif'].includes(rawSubType) ? rawSubType : 'jpg';
+      const filename = `checkin.${ext}`;
+      const buffer = Buffer.from(dataMatch[3], 'base64');
+
+      embed.image = { url: `attachment://${filename}` };
+
+      const form = new FormData();
+      form.append('payload_json', JSON.stringify({ embeds: [embed] }));
+      form.append('files[0]', new Blob([buffer], { type: mimeType }), filename);
+
+      response = await fetch(webhookUrl, {
+        method: 'POST',
+        body: form,
+      });
+    } else {
+      if (typeof imageUrl === 'string' && /^https?:\/\//i.test(imageUrl)) {
+        embed.image = { url: imageUrl };
+      }
+      response = await fetch(webhookUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ embeds: [embed] }),
+      });
+    }
 
     if (response.ok) {
       return { status: 'sent' };
@@ -222,6 +260,8 @@ async function dispatchNotification({
   channels = ['in_app', 'discord', 'line', 'web_push'],
   discordFields = [],
   discordColor = null,
+  discordImageDataUrl = null,
+  discordImageUrl = null,
   metadata = {},
 }) {
   const db = getDb();
@@ -252,6 +292,8 @@ async function dispatchNotification({
         category,
         fields: discordFields,
         color: discordColor,
+        imageDataUrl: discordImageDataUrl,
+        imageUrl: discordImageUrl,
       }).then((res) => {
         deliveryStatus.discord = res;
       })

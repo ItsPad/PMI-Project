@@ -4,6 +4,7 @@ const { getAllProfiles, getProfileById, toPublicProfile } = require('../services
 const { registerClient, broadcastEvent, getOnlineUserIds } = require('../services/realtimeHub');
 const { dispatchNotification } = require('../services/notificationService');
 const { saveMedia } = require('../services/mediaStorage');
+const { sanitizeWeatherSnapshot, formatWeatherSummaryText } = require('../services/weatherService');
 const { formatThaiDateTime } = require('../utils/pressure');
 const {
   FAMILY_ROOM_ID,
@@ -151,6 +152,7 @@ router.get('/chat/messages', async (req, res) => {
           imageUrl: d.imageUrl || null,
           giftId: d.giftId || null,
           giftPayload: d.giftPayload || null,
+          weatherPayload: d.weatherPayload || null,
           replyTo: d.replyTo || null,
           reactions: Array.isArray(d.reactions) ? d.reactions : [],
           createdAt: d.createdAt?.toDate ? d.createdAt.toDate().toISOString() : null,
@@ -166,9 +168,17 @@ router.get('/chat/messages', async (req, res) => {
   }
 });
 
-// ส่งข้อความ (ข้อความ / ปุ่มทักด่วน / รูปภาพ)
+// ส่งข้อความ (ข้อความ / ปุ่มทักด่วน / รูปภาพ / สภาพอากาศและค่าฝุ่น)
 router.post('/chat/messages', async (req, res) => {
-  const { roomId = FAMILY_ROOM_ID, senderId, type = 'text', text = '', imageDataUrl, replyTo } = req.body;
+  const {
+    roomId = FAMILY_ROOM_ID,
+    senderId,
+    type = 'text',
+    text = '',
+    imageDataUrl,
+    weatherPayload,
+    replyTo,
+  } = req.body;
 
   if (!senderId) {
     return res.status(400).json({ message: '⚠️ กรุณาระบุผู้ส่ง' });
@@ -186,6 +196,7 @@ router.post('/chat/messages', async (req, res) => {
     let mediaId = null;
     let imageUrl = null;
     let resolvedType = type;
+    const cleanWeather = weatherPayload ? sanitizeWeatherSnapshot(weatherPayload) : null;
 
     if (imageDataUrl) {
       const saved = await saveMedia({
@@ -199,6 +210,8 @@ router.post('/chat/messages', async (req, res) => {
       mediaId = saved.id;
       imageUrl = saved.imageUrl;
       resolvedType = 'image';
+    } else if (cleanWeather) {
+      resolvedType = 'weather';
     } else if (!text || !text.trim()) {
       return res.status(400).json({ message: '⚠️ กรุณาพิมพ์ข้อความหรือเลือกรูปภาพ' });
     }
@@ -210,29 +223,67 @@ router.post('/chat/messages', async (req, res) => {
       text,
       mediaId,
       imageUrl,
+      weatherPayload: cleanWeather,
       replyTo: replyTo || null,
     });
 
-    // ส่งแจ้งเตือนไปหาคนอื่นในห้อง
+    // ส่งแจ้งเตือนไปหาคนอื่นในห้อง (และส่งเข้า Discord หากแชร์ในห้องรวมบ้านเรา)
     const recipients = roomInfo.participants.filter((id) => id !== senderId);
-    if (recipients.length > 0) {
-      const notifTitle = roomInfo.isDm
-        ? `💬 ข้อความส่วนตัวจาก ${senderProfile.displayName}`
-        : `🏡 ${senderProfile.displayName} ส่งข้อความในกลุ่มบ้านเรา`;
+    if (recipients.length > 0 || (resolvedType === 'weather' && !roomInfo.isDm)) {
+      const notifTitle =
+        resolvedType === 'weather'
+          ? `🌤️ ${senderProfile.displayName} แชร์สภาพอากาศ & ค่าฝุ่นตรงที่อยู่!`
+          : roomInfo.isDm
+          ? `💬 ข้อความส่วนตัวจาก ${senderProfile.displayName}`
+          : `🏡 ${senderProfile.displayName} ส่งข้อความในกลุ่มบ้านเรา`;
+
       const notifBody =
-        resolvedType === 'image'
+        resolvedType === 'weather'
+          ? `${formatWeatherSummaryText(cleanWeather)}${text ? `\n💬 "${text}"` : ''}\n💚 ${cleanWeather.pm25Advice}`
+          : resolvedType === 'image'
           ? text
             ? `📷 ส่งรูปภาพ: ${text}`
             : '📷 ส่งรูปภาพใหม่ให้ดู!'
           : text;
 
+      const channelsToSend =
+        resolvedType === 'weather' && !roomInfo.isDm
+          ? ['in_app', 'discord', 'web_push', ...(cleanWeather.pm25IsHigh ? ['line'] : [])]
+          : ['in_app', 'web_push'];
+
+      const discordFields =
+        resolvedType === 'weather' && cleanWeather
+          ? [
+              { name: '👤 ผู้ส่ง', value: senderProfile.displayName, inline: true },
+              { name: '📍 พื้นที่', value: cleanWeather.locationName, inline: true },
+              {
+                name: '🌡️ สภาพอากาศ',
+                value: `${cleanWeather.weatherEmoji} ${cleanWeather.weatherText}${
+                  cleanWeather.temperature !== null ? ` (${cleanWeather.temperature}°C)` : ''
+                }`,
+                inline: true,
+              },
+              {
+                name: '😷 ค่าฝุ่น PM2.5',
+                value:
+                  cleanWeather.pm25 !== null
+                    ? `${cleanWeather.pm25} µg/m³ — ${cleanWeather.pm25Emoji} ${cleanWeather.pm25Label}`
+                    : 'ไม่มีข้อมูล',
+                inline: true,
+              },
+              { name: '💚 คำแนะนำ', value: cleanWeather.pm25Advice, inline: false },
+            ]
+          : [];
+
       dispatchNotification({
         title: notifTitle,
         body: notifBody,
-        category: 'care',
-        targetUserIds: recipients,
+        category: cleanWeather?.pm25IsHigh ? 'alert' : 'care',
+        targetUserIds: recipients.length > 0 ? recipients : ['all'],
         senderUserId: senderId,
-        channels: ['in_app', 'web_push'],
+        channels: channelsToSend,
+        discordFields,
+        discordColor: cleanWeather?.discordColor || null,
         metadata: { roomId, messageId: message.id },
       }).catch((err) => console.warn('⚠️ ส่งแจ้งเตือนแชทไม่สำเร็จ:', err.message));
     }

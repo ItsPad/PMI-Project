@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import AvatarRenderer from './AvatarRenderer';
+import { WeatherShareModal } from './WeatherCard';
 import { api } from '../services/api';
 
 const QUICK_TEMPLATES = [
@@ -66,6 +67,7 @@ export default function AdminPanel({ onClose }) {
   const [targetUserIds, setTargetUserIds] = useState(['all']);
   const [channels, setChannels] = useState(['in_app', 'discord', 'line', 'web_push']);
   const [isSending, setIsSending] = useState(false);
+  const [showWeatherModal, setShowWeatherModal] = useState(false);
 
   // ฟอร์มสร้างตารางเวลาใหม่
   const [schedName, setSchedName] = useState('');
@@ -436,6 +438,13 @@ export default function AdminPanel({ onClose }) {
                     {tpl.label}
                   </button>
                 ))}
+                <button
+                  type="button"
+                  onClick={() => setShowWeatherModal(true)}
+                  className="px-3 py-1.5 rounded-full bg-sky-100 hover:bg-sky-200 text-sky-800 text-xs font-bold transition-colors"
+                >
+                  🌤️ ดึงค่าฝุ่น & อากาศตรงนี้
+                </button>
               </div>
             </div>
 
@@ -822,6 +831,28 @@ export default function AdminPanel({ onClose }) {
           </div>
         )}
       </div>
+
+      <WeatherShareModal
+        isOpen={showWeatherModal}
+        onClose={() => setShowWeatherModal(false)}
+        mode="pick"
+        onConfirmWeather={(w) => {
+          const tempStr = w.temperature !== null ? ` (${w.temperature}°C)` : '';
+          const pmStr =
+            w.pm25 !== null ? `ฝุ่น PM2.5: ${w.pm25} µg/m³ (${w.pm25Label})` : '';
+          setTitle(
+            w.pm25IsHigh
+              ? `😷 แจ้งเตือนค่าฝุ่น PM2.5 — ${w.locationName}`
+              : `🌤️ รายงานอากาศ & ค่าฝุ่น — ${w.locationName}`
+          );
+          setBody(
+            [`${w.weatherEmoji} ${w.weatherText}${tempStr}`, pmStr, `💚 ${w.pm25Advice}`]
+              .filter(Boolean)
+              .join('\n')
+          );
+          setCategory(w.pm25IsHigh ? 'alert' : 'broadcast');
+        }}
+      />
     </div>
   );
 }

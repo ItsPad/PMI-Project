@@ -15,6 +15,7 @@ function urlBase64ToUint8Array(base64String) {
 const CATEGORY_STYLE = {
   alert: { icon: '🚨', bg: 'bg-rose-50 border-rose-200', badge: 'bg-rose-100 text-rose-700', label: 'แจ้งเตือนห่วงใย' },
   care: { icon: '💌', bg: 'bg-pink-50 border-pink-200', badge: 'bg-pink-100 text-pink-700', label: 'กำลังใจครอบครัว' },
+  checkin: { icon: '📍', bg: 'bg-amber-50 border-amber-200', badge: 'bg-amber-100 text-amber-800', label: 'เช็คอินวันนี้' },
   reminder: { icon: '⏰', bg: 'bg-amber-50 border-amber-200', badge: 'bg-amber-100 text-amber-700', label: 'เตือนประจำวัน' },
   broadcast: { icon: '📢', bg: 'bg-emerald-50 border-emerald-200', badge: 'bg-emerald-100 text-emerald-700', label: 'ประกาศจากบ้าน' },
   pressure: { icon: '🩺', bg: 'bg-sky-50 border-sky-200', badge: 'bg-sky-100 text-sky-700', label: 'บันทึกความดัน' },

@@ -14,6 +14,7 @@ const chatRoutes = require('./routes/chat');
 const mediaRoutes = require('./routes/media');
 const giftRoutes = require('./routes/gifts');
 const momentRoutes = require('./routes/moments');
+const weatherRoutes = require('./routes/weather');
 const adminRoutes = require('./routes/admin');
 const cronRoutes = require('./routes/cron');
 
@@ -92,6 +93,7 @@ app.use('/api', chatRoutes);
 app.use('/api', mediaRoutes);
 app.use('/api', giftRoutes);
 app.use('/api', momentRoutes);
+app.use('/api', weatherRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/cron', cronRoutes);
 

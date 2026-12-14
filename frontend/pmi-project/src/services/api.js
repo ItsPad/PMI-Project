@@ -127,6 +127,12 @@ export const api = {
       body: JSON.stringify(payload),
     }),
 
+  // Weather & PM2.5 Dust at Current Location
+  getWeatherCurrent: (lat, lon) =>
+    request(`/api/weather/current?lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lon)}`),
+  searchWeatherByPlace: (q) =>
+    request(`/api/weather/search?q=${encodeURIComponent(q)}`),
+
   // Secondary Feature: Blood Pressure & Stats
   getStats: (userId) => request(`/api/stats/${userId}`),
   getPressures: (userId, limit = 15) => request(`/api/pressures/${userId}?limit=${limit}`),

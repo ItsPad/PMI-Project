@@ -3,6 +3,7 @@ const { getDb } = require('../config/firebase');
 const { getAllProfiles, updateProfile, toPublicProfile } = require('../services/profileService');
 const { dispatchNotification } = require('../services/notificationService');
 const { saveMedia } = require('../services/mediaStorage');
+const { sanitizeWeatherSnapshot, formatWeatherSummaryText } = require('../services/weatherService');
 const { getThaiDateKey, formatThaiDateTime } = require('../utils/pressure');
 const { FAMILY_ROOM_ID, createChatMessage } = require('../utils/chatHelpers');
 
@@ -251,6 +252,7 @@ router.get('/moments/checkins', async (req, res) => {
         moodEmoji: d.moodEmoji || '📍',
         mediaId: d.mediaId || null,
         imageUrl: d.imageUrl || null,
+        weather: d.weather || null,
         dateKey: d.dateKey || getThaiDateKey(d.createdAt),
         reactions: Array.isArray(d.reactions) ? d.reactions : [],
         createdAtFormatted: formatThaiDateTime(d.createdAt),
@@ -273,9 +275,9 @@ router.get('/moments/checkins', async (req, res) => {
   }
 });
 
-// สร้างเช็คอินใหม่ (บังคับทั้งข้อความ text และรูปภาพ imageDataUrl)
+// สร้างเช็คอินใหม่ (บังคับทั้งข้อความ text และรูปภาพ imageDataUrl + แนบฝุ่น/อากาศได้)
 router.post('/moments/checkins', async (req, res) => {
-  const { userId, text, imageDataUrl, moodEmoji = '📍' } = req.body;
+  const { userId, text, imageDataUrl, moodEmoji = '📍', weather = null } = req.body;
 
   if (!userId || typeof userId !== 'string') {
     return res.status(400).json({ message: '⚠️ กรุณาระบุสมาชิกผู้เช็คอิน' });
@@ -312,6 +314,7 @@ router.post('/moments/checkins', async (req, res) => {
     const now = new Date();
     const dateKey = getThaiDateKey(now);
     const cleanEmoji = typeof moodEmoji === 'string' && moodEmoji.trim() ? moodEmoji.trim().slice(0, 8) : '📍';
+    const cleanWeather = weather ? sanitizeWeatherSnapshot(weather) : null;
 
     const docData = {
       userId,
@@ -319,6 +322,7 @@ router.post('/moments/checkins', async (req, res) => {
       moodEmoji: cleanEmoji,
       mediaId: savedMedia.id,
       imageUrl: savedMedia.imageUrl,
+      weather: cleanWeather,
       dateKey,
       reactions: [],
       createdAt: now,
@@ -336,24 +340,58 @@ router.post('/moments/checkins', async (req, res) => {
       roomId: FAMILY_ROOM_ID,
       senderId: userId,
       type: 'image',
-      text: `${cleanEmoji} เช็คอินวันนี้: ${cleanText}`,
+      text: cleanWeather
+        ? `${cleanEmoji} เช็คอินวันนี้: ${cleanText}\n${formatWeatherSummaryText(cleanWeather)}`
+        : `${cleanEmoji} เช็คอินวันนี้: ${cleanText}`,
       mediaId: savedMedia.id,
       imageUrl: savedMedia.imageUrl,
+      weatherPayload: cleanWeather,
     }).catch((err) => console.warn('⚠️ โพสต์เช็คอินลงแชทไม่สำเร็จ:', err.message));
 
-    // แจ้งเตือนสมาชิกคนอื่นในบ้าน
+    // แจ้งเตือนสมาชิกในบ้าน + ส่งเข้า Discord Webhook พร้อมแนบรูปเช็คอินและสภาพอากาศ/ฝุ่น
     const otherIds = profiles.filter((p) => p.id !== userId).map((p) => p.id);
-    if (otherIds.length > 0) {
-      dispatchNotification({
-        title: `📍 ${author.displayName} เช็คอินวันนี้แล้ว!`,
-        body: `${cleanEmoji} "${cleanText}" (พร้อมรูปภาพ 📷)`,
-        category: 'care',
-        targetUserIds: otherIds,
-        senderUserId: userId,
-        channels: ['in_app', 'web_push', 'line'],
-        metadata: { checkinId: ref.id },
-      }).catch((err) => console.warn('⚠️ ส่งแจ้งเตือนเช็คอินไม่สำเร็จ:', err.message));
+    const discordFields = [
+      { name: '👤 สมาชิก', value: author.displayName, inline: true },
+      { name: '😊 อารมณ์', value: cleanEmoji, inline: true },
+      { name: '🕒 เวลาเช็คอิน', value: formatThaiDateTime(now), inline: true },
+      { name: '💬 ข้อความ', value: cleanText, inline: false },
+    ];
+
+    if (cleanWeather) {
+      discordFields.push(
+        { name: '📍 พื้นที่เช็คอิน', value: cleanWeather.locationName, inline: true },
+        {
+          name: '🌡️ อากาศตอนนี้',
+          value: `${cleanWeather.weatherEmoji} ${cleanWeather.weatherText}${
+            cleanWeather.temperature !== null ? ` (${cleanWeather.temperature}°C)` : ''
+          }`,
+          inline: true,
+        },
+        {
+          name: '😷 ค่าฝุ่น PM2.5',
+          value:
+            cleanWeather.pm25 !== null
+              ? `${cleanWeather.pm25} µg/m³ (${cleanWeather.pm25Emoji} ${cleanWeather.pm25Label})`
+              : 'ไม่มีข้อมูล',
+          inline: true,
+        }
+      );
     }
+
+    dispatchNotification({
+      title: `📍 ${author.displayName} เช็คอินวันนี้แล้ว!`,
+      body: cleanWeather
+        ? `${cleanEmoji} "${cleanText}"\n${formatWeatherSummaryText(cleanWeather)}`
+        : `${cleanEmoji} "${cleanText}"`,
+      category: 'checkin',
+      targetUserIds: otherIds.length > 0 ? otherIds : ['all'],
+      senderUserId: userId,
+      channels: ['in_app', 'discord', 'web_push', 'line'],
+      discordFields,
+      discordImageDataUrl: imageDataUrl,
+      discordImageUrl: savedMedia.imageUrl,
+      metadata: { checkinId: ref.id },
+    }).catch((err) => console.warn('⚠️ ส่งแจ้งเตือนเช็คอินไม่สำเร็จ:', err.message));
 
     res.status(201).json({
       message: '📍 เช็คอินวันนี้พร้อมรูปภาพเรียบร้อยแล้ว! เก่งมากเลย 💚',

@@ -1,37 +1,42 @@
 import React from 'react';
 
+/**
+ * แถบเมนูหลักด้านล่าง (4 ปุ่มใหญ่ ตัวหนังสือชัด สีตัดกันชัดเจนสำหรับผู้สูงอายุ)
+ * ปุ่มที่กำลังเปิดอยู่จะเป็นพื้นสีเขียวเข้มเห็นชัดทันทีว่าอยู่หน้าไหน
+ */
 export default function BottomNav({ activeTab, onChangeTab }) {
   const tabs = [
     { id: 'home', icon: '🏡', label: 'หน้าบ้าน' },
-    { id: 'chat', icon: '💬', label: 'แชท' },
+    { id: 'chat', icon: '💬', label: 'พูดคุย' },
     { id: 'gifts', icon: '🎁', label: 'ของขวัญ' },
-    { id: 'health', icon: '🩺', label: 'สุขภาพ' },
-    { id: 'customize', icon: '🎨', label: 'แต่งตัว' },
+    { id: 'me', icon: '👤', label: 'เมนูของฉัน' },
   ];
 
   return (
-    <nav className="fixed bottom-0 left-0 right-0 z-30 bg-white/95 backdrop-blur-md border-t-2 border-emerald-50 shadow-[0_-4px_20px_rgba(16,185,129,0.08)] no-print pb-safe">
-      <div className="max-w-xl mx-auto grid grid-cols-5 px-1.5 pt-2">
+    <nav
+      aria-label="เมนูหลัก"
+      className="fixed bottom-0 left-0 right-0 z-30 bg-white border-t-2 border-emerald-100 shadow-[0_-6px_24px_rgba(16,185,129,0.12)] no-print pb-safe"
+    >
+      <div className="max-w-xl mx-auto grid grid-cols-4 gap-1.5 px-2.5 pt-2 pb-1">
         {tabs.map((tab) => {
           const isActive = activeTab === tab.id;
           return (
             <button
               key={tab.id}
+              type="button"
               onClick={() => onChangeTab(tab.id)}
-              className={`relative flex flex-col items-center justify-center py-1.5 rounded-2xl transition-all active:scale-95 ${
+              className={`relative flex flex-col items-center justify-center py-2 px-1 rounded-2xl transition-all active:scale-95 min-h-[64px] ${
                 isActive
-                  ? 'bg-emerald-50 text-emerald-600 font-bold'
-                  : 'text-gray-400 hover:text-emerald-500 font-medium'
+                  ? 'bg-emerald-500 text-white font-extrabold shadow-md shadow-emerald-200'
+                  : 'bg-gray-50/70 text-gray-600 hover:bg-emerald-50 hover:text-emerald-700 font-bold'
               }`}
             >
-              <span
-                className={`text-2xl leading-none mb-1 ${
-                  isActive ? 'scale-110' : ''
-                } transition-transform`}
-              >
+              <span className="text-2xl sm:text-3xl leading-none mb-1">
                 {tab.icon}
               </span>
-              <span className="text-[11px]">{tab.label}</span>
+              <span className="text-xs sm:text-sm tracking-tight leading-tight">
+                {tab.label}
+              </span>
             </button>
           );
         })}

@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { api } from '../services/api';
 import { compressImageFile } from '../utils/imageCompressor';
+import { WeatherCard, WeatherShareModal } from './WeatherCard';
 
 const MOOD_EMOJIS = [
   { emoji: '😊', label: 'อารมณ์ดี' },
@@ -17,6 +18,8 @@ export default function CheckInModal({ isOpen, onClose, currentProfile, onChecke
   const [text, setText] = useState('');
   const [moodEmoji, setMoodEmoji] = useState('😊');
   const [imageDataUrl, setImageDataUrl] = useState('');
+  const [weather, setWeather] = useState(null);
+  const [showWeatherPicker, setShowWeatherPicker] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState('');
 
@@ -138,10 +141,12 @@ export default function CheckInModal({ isOpen, onClose, currentProfile, onChecke
         text: trimmed,
         imageDataUrl,
         moodEmoji,
+        weather,
       });
       setText('');
       setImageDataUrl('');
       setMoodEmoji('😊');
+      setWeather(null);
       onCheckedIn?.(res);
       onClose();
     } catch (err) {
@@ -322,6 +327,37 @@ export default function CheckInModal({ isOpen, onClose, currentProfile, onChecke
             </div>
           </div>
 
+          {/* ส่วนที่ 3: แนบค่าฝุ่น PM2.5 & สภาพอากาศตรงที่อยู่ (กดปุ่มเดียว ไม่บังคับ) */}
+          <div className="space-y-2">
+            <div className="flex items-center justify-between">
+              <span className="text-sm font-bold text-gray-700">
+                3. สภาพอากาศ & ค่าฝุ่นตรงนี้ (ไม่บังคับ)
+              </span>
+              {weather && (
+                <button
+                  type="button"
+                  onClick={() => setWeather(null)}
+                  className="text-xs font-bold text-rose-500 hover:underline"
+                >
+                  เอาออก ✕
+                </button>
+              )}
+            </div>
+
+            {weather ? (
+              <WeatherCard weather={weather} compact />
+            ) : (
+              <button
+                type="button"
+                onClick={() => setShowWeatherPicker(true)}
+                className="w-full py-3 px-4 rounded-2xl bg-sky-50 hover:bg-sky-100 border-2 border-dashed border-sky-300 text-sky-800 font-extrabold text-sm flex items-center justify-center gap-2 active:scale-98"
+              >
+                <span className="text-xl">🌤️</span>
+                <span>กดแนบค่าฝุ่น PM2.5 & อากาศตรงที่ฉันอยู่</span>
+              </button>
+            )}
+          </div>
+
           {/* เช็กลิสต์เงื่อนไขทั้ง 2 ข้อ */}
           <div className="flex items-center justify-center gap-4 text-xs font-bold bg-gray-50 py-2.5 px-3 rounded-xl">
             <span className={hasPhoto ? 'text-emerald-600' : 'text-amber-600'}>
@@ -347,6 +383,13 @@ export default function CheckInModal({ isOpen, onClose, currentProfile, onChecke
           </button>
         </form>
       </div>
+
+      <WeatherShareModal
+        isOpen={showWeatherPicker}
+        onClose={() => setShowWeatherPicker(false)}
+        mode="pick"
+        onConfirmWeather={(pickedWeather) => setWeather(pickedWeather)}
+      />
     </div>
   );
 }

@@ -1,15 +1,16 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import AvatarRenderer from './AvatarRenderer';
 import GiftPickerModal from './GiftPickerModal';
+import { WeatherCard, WeatherShareModal } from './WeatherCard';
 import { api, resolveMediaUrl } from '../services/api';
 import { compressImageFile } from '../utils/imageCompressor';
 
 const QUICK_PHRASES = [
   '❤️ คิดถึงนะ',
-  '🍚 กินข้าวหรือยัง',
-  '🏠 ถึงบ้านแล้ว',
-  '☀️ อรุณสวัสดิ์จ้า',
-  '🌙 ฝันดีนะ',
+  '🍚 กินข้าวหรือยังจ๊ะ',
+  '🏠 ถึงบ้านแล้วนะ',
+  '☀️ สวัสดีตอนเช้าจ้า',
+  '🌙 ฝันดีนะจ๊ะ',
 ];
 
 const MSG_REACTIONS = ['❤️', '😂', '👍', '🫂'];
@@ -28,11 +29,13 @@ export default function FamilyChat({
   const [isLoadingMsgs, setIsLoadingMsgs] = useState(true);
 
   const [text, setText] = useState('');
-  const [pendingImage, setPendingImage] = useState(null); // { dataUrl }
+  const [pendingImage, setPendingImage] = useState(null);
   const [replyTo, setReplyTo] = useState(null);
+  const [showQuickPhrases, setShowQuickPhrases] = useState(false);
   const [isSending, setIsSending] = useState(false);
   const [lightboxUrl, setLightboxUrl] = useState('');
   const [showGiftModal, setShowGiftModal] = useState(false);
+  const [showWeatherModal, setShowWeatherModal] = useState(false);
   const [activeReactMenuId, setActiveReactMenuId] = useState(null);
   const [redeemingId, setRedeemingId] = useState(null);
 
@@ -78,7 +81,7 @@ export default function FamilyChat({
     onRoomChange?.(activeRoomId);
   }, [activeRoomId, loadMessages, onRoomChange]);
 
-  // เชื่อมต่อ SSE Real-Time สำหรับห้องแชท
+  // เชื่อมต่อ SSE Real-Time
   useEffect(() => {
     const es = new EventSource(api.getChatStreamUrl(currentProfile.id));
 
@@ -92,7 +95,7 @@ export default function FamilyChat({
           );
         }
       } catch {
-        // ignore parse error
+        // ignore
       }
     });
 
@@ -140,7 +143,6 @@ export default function FamilyChat({
     return () => es.close();
   }, [currentProfile.id, activeRoomId, loadRooms]);
 
-  // เลื่อนลงล่างสุดเมื่อมีข้อความใหม่
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages.length, activeRoomId]);
@@ -187,6 +189,7 @@ export default function FamilyChat({
       setText('');
       setPendingImage(null);
       setReplyTo(null);
+      setShowQuickPhrases(false);
       if (res.message) {
         setMessages((prev) =>
           prev.some((m) => m.id === res.message.id) ? prev : [...prev, res.message]
@@ -195,6 +198,30 @@ export default function FamilyChat({
       loadRooms();
     } catch (err) {
       alert(err.message || 'ส่งข้อความไม่สำเร็จ ลองใหม่อีกทีน้า');
+    } finally {
+      setIsSending(false);
+    }
+  };
+
+  const handleSendWeather = async (weatherData, noteText = '') => {
+    if (!weatherData || isSending) return;
+    setIsSending(true);
+    try {
+      const res = await api.sendChatMessage({
+        roomId: activeRoomId,
+        senderId: currentProfile.id,
+        type: 'weather',
+        text: noteText,
+        weatherPayload: weatherData,
+      });
+      if (res.message) {
+        setMessages((prev) =>
+          prev.some((m) => m.id === res.message.id) ? prev : [...prev, res.message]
+        );
+      }
+      loadRooms();
+    } catch (err) {
+      alert(err.message || 'ส่งข้อมูลอากาศไม่สำเร็จ');
     } finally {
       setIsSending(false);
     }
@@ -236,9 +263,12 @@ export default function FamilyChat({
   };
 
   return (
-    <div className="flex flex-col h-[calc(100vh-175px)] min-h-[460px] bg-white rounded-[2.2rem] shadow-lg shadow-emerald-100/50 border-4 border-white overflow-hidden">
-      {/* แถบสลับห้องแชท: กลุ่มบ้านเรา + แชทส่วนตัว 1-1 */}
-      <div className="p-3 bg-emerald-50/70 border-b border-emerald-100">
+    <div className="flex flex-col h-[calc(100vh-176px)] min-h-[480px] bg-white rounded-[2.2rem] shadow-lg shadow-emerald-100/50 border-4 border-white overflow-hidden">
+      {/* 1. แถบแท็บเลือกห้องแชท (ปุ่มใหญ่ แยกสีห้องรวม vs ห้องส่วนตัวชัดเจน) */}
+      <div className="p-3 bg-white border-b-2 border-emerald-100 space-y-2">
+        <div className="text-xs font-bold text-gray-500 px-1">
+          👇 แตะเลือกห้องที่จะพูดคุย:
+        </div>
         <div className="flex items-center gap-2 overflow-x-auto pb-1">
           {rooms.map((room) => {
             const active = room.roomId === activeRoomId;
@@ -247,64 +277,66 @@ export default function FamilyChat({
                 key={room.roomId}
                 type="button"
                 onClick={() => setActiveRoomId(room.roomId)}
-                className={`shrink-0 flex items-center gap-2 px-3 py-2 rounded-2xl text-xs font-bold border-2 transition-all active:scale-95 ${
+                className={`shrink-0 flex items-center gap-2 px-3.5 py-2.5 rounded-2xl text-sm font-extrabold border-2 transition-all active:scale-95 ${
                   active
-                    ? 'bg-emerald-500 border-emerald-500 text-white shadow-sm'
-                    : 'bg-white border-white text-gray-700 hover:border-emerald-200'
+                    ? room.isDm
+                      ? 'bg-sky-500 border-sky-500 text-white shadow-sm'
+                      : 'bg-emerald-500 border-emerald-500 text-white shadow-sm'
+                    : 'bg-gray-50 border-gray-200 text-gray-700 hover:border-emerald-300'
                 }`}
               >
                 {room.isDm && room.peerProfile ? (
                   <div className="relative">
-                    <AvatarRenderer avatar={room.peerProfile.avatar} size={26} />
+                    <AvatarRenderer avatar={room.peerProfile.avatar} size={28} />
                     {room.isOnline && (
-                      <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 bg-emerald-400 border border-white rounded-full" />
+                      <span className="absolute -bottom-0.5 -right-0.5 w-3 h-3 bg-emerald-400 border-2 border-white rounded-full" />
                     )}
                   </div>
                 ) : (
-                  <span className="text-base">🏡</span>
+                  <span className="text-lg">🏡</span>
                 )}
-                <span>{room.isDm ? room.title : 'กลุ่มบ้านเรา'}</span>
+                <span>{room.isDm ? room.title : 'ห้องรวมทุกคน'}</span>
               </button>
             );
           })}
         </div>
 
-        {/* หัวห้องแชทปัจจุบัน */}
-        <div className="flex items-center justify-between mt-2 px-1">
-          <div className="min-w-0">
-            <div className="text-sm font-extrabold text-gray-800 truncate">
-              {activeRoom?.isDm ? `💬 แชทส่วนตัวกับ ${activeRoom.title}` : '🏡 กลุ่มแชทบ้านเรา'}
-            </div>
-            <div className="text-[11px] text-emerald-600 truncate">
-              {activeRoom?.isDm
-                ? 'เห็นข้อความและรูปภาพเฉพาะ 2 คนนี้เท่านั้น 🔒'
-                : 'พื้นที่คุยเล่น ส่งรูป และส่งของขวัญของทุกคนในบ้าน 💚'}
-            </div>
-          </div>
+        {/* แถบป้ายบอกชัดเจนว่ากำลังคุยอยู่ห้องไหน */}
+        <div
+          className={`flex items-center justify-between px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold ${
+            activeRoom?.isDm
+              ? 'bg-sky-50 text-sky-800 border border-sky-200'
+              : 'bg-emerald-50 text-emerald-800 border border-emerald-200'
+          }`}
+        >
+          <span className="truncate">
+            {activeRoom?.isDm
+              ? `🔒 คุยส่วนตัวกับ ${activeRoom.title} (เห็นแค่ 2 คน)`
+              : '🏡 ห้องรวมบ้านเรา (ทุกคนในบ้านเห็นข้อความนี้)'}
+          </span>
           {!activeRoom?.isDm && onOpenAlbum && (
             <button
               type="button"
               onClick={onOpenAlbum}
-              className="px-3 py-1.5 rounded-xl bg-white hover:bg-emerald-100 text-emerald-700 text-xs font-bold shadow-xs shrink-0"
+              className="ml-2 px-3 py-1 rounded-lg bg-white text-emerald-700 text-xs font-extrabold shadow-2xs shrink-0 border border-emerald-200"
             >
-              📸 อัลบั้มรูป
+              📸 ดูรูปทั้งหมด
             </button>
           )}
         </div>
       </div>
 
-      {/* รายการข้อความแชท */}
-      <div className="flex-1 overflow-y-auto p-4 space-y-3.5 bg-polka">
+      {/* 2. รายการข้อความแชท (ตัวหนังสือใหญ่ อ่านง่ายสำหรับผู้สูงอายุ) */}
+      <div className="flex-1 overflow-y-auto p-4 space-y-4 bg-polka">
         {isLoadingMsgs ? (
-          <div className="py-12 text-center text-emerald-500 animate-pulse font-medium">
-            กำลังเปิดห้องแชท... 💬
+          <div className="py-12 text-center text-emerald-600 animate-pulse font-bold text-base">
+            กำลังเปิดห้องพูดคุย... 💬
           </div>
         ) : messages.length === 0 ? (
-          <div className="py-12 text-center text-gray-400">
-            <div className="text-5xl mb-2">💌</div>
-            <p className="font-medium">
-              ยังไม่มีข้อความในห้องนี้ เริ่มทักทายหรือส่งของขวัญได้เลย!
-            </p>
+          <div className="py-12 text-center text-gray-500 space-y-2">
+            <div className="text-5xl">💌</div>
+            <p className="font-bold text-base">ยังไม่มีข้อความในห้องนี้จ้า</p>
+            <p className="text-sm">กดปุ่ม “⚡ ข้อความด่วน” หรือพิมพ์ทักทายด้านล่างได้เลย!</p>
           </div>
         ) : (
           messages.map((msg) => {
@@ -322,41 +354,39 @@ export default function FamilyChat({
             return (
               <div
                 key={msg.id}
-                className={`flex items-end gap-2 ${isMe ? 'justify-end' : 'justify-start'}`}
+                className={`flex items-end gap-2.5 ${isMe ? 'justify-end' : 'justify-start'}`}
               >
                 {!isMe && (
-                  <AvatarRenderer avatar={msg.sender?.avatar} size={36} className="mb-1" />
+                  <AvatarRenderer avatar={msg.sender?.avatar} size={42} className="mb-1" />
                 )}
 
-                <div className={`max-w-[80%] space-y-1 ${isMe ? 'items-end flex flex-col' : ''}`}>
+                <div className={`max-w-[82%] space-y-1 ${isMe ? 'items-end flex flex-col' : ''}`}>
                   {!isMe && (
-                    <div className="text-[11px] font-bold text-gray-500 pl-2">
+                    <div className="text-xs sm:text-sm font-extrabold text-gray-600 pl-2">
                       {msg.sender?.displayName || msg.senderId}
                     </div>
                   )}
 
-                  {/* อ้างอิงข้อความตอบกลับ */}
                   {msg.replyTo && (
-                    <div className="text-[11px] bg-white/80 border-l-4 border-emerald-400 px-2.5 py-1 rounded-xl text-gray-500 max-w-full truncate">
+                    <div className="text-xs bg-white border-l-4 border-emerald-400 px-3 py-1.5 rounded-xl text-gray-600 max-w-full truncate">
                       ตอบ {msg.replyTo.senderName}: {msg.replyTo.text}
                     </div>
                   )}
 
-                  {/* กล่องข้อความตามชนิด */}
                   {isGift ? (
-                    <div className="p-4 rounded-[1.8rem] bg-gradient-to-br from-pink-50 to-rose-50 border-2 border-pink-200 shadow-sm text-center min-w-[210px]">
+                    <div className="p-4 rounded-[1.8rem] bg-gradient-to-br from-pink-50 to-rose-50 border-2 border-pink-300 shadow-sm text-center min-w-[230px]">
                       <div className="text-5xl mb-1">{msg.giftPayload.giftEmoji}</div>
-                      <div className="text-[11px] font-bold text-pink-500">
+                      <div className="text-xs font-bold text-pink-600">
                         {msg.giftPayload.isCoupon ? '🎟️ คูปองความรักใช้ได้จริง' : '🎁 ของขวัญจากใจ'}
                       </div>
-                      <div className="font-extrabold text-gray-800 text-base">
+                      <div className="font-extrabold text-gray-800 text-lg">
                         {msg.giftPayload.giftName}
                       </div>
-                      <div className="text-xs text-gray-500 mt-0.5">
-                        ถึง: {msg.giftPayload.toName}
+                      <div className="text-xs font-bold text-gray-600 mt-0.5">
+                        ส่งถึง: {msg.giftPayload.toName}
                       </div>
                       {msg.text && (
-                        <div className="text-xs text-gray-700 bg-white/80 px-3 py-1.5 rounded-xl mt-2">
+                        <div className="text-sm text-gray-800 bg-white px-3 py-2 rounded-xl mt-2">
                           “{msg.text}”
                         </div>
                       )}
@@ -365,50 +395,78 @@ export default function FamilyChat({
                           type="button"
                           disabled={redeemingId === msg.giftId}
                           onClick={() => handleRedeemCouponFromChat(msg.giftId)}
-                          className="mt-2.5 w-full py-2 bg-pink-500 hover:bg-pink-600 text-white rounded-xl text-xs font-bold shadow-sm active:scale-95"
+                          className="mt-3 w-full py-2.5 bg-pink-500 hover:bg-pink-600 text-white rounded-xl text-sm font-extrabold shadow-sm active:scale-95"
                         >
                           {redeemingId === msg.giftId ? 'กำลังใช้คูปอง...' : '🎟️ กดใช้คูปองนี้เลย!'}
                         </button>
                       )}
                       {msg.giftPayload.isCoupon && msg.giftPayload.status === 'redeemed' && (
-                        <div className="mt-2 text-xs font-bold text-emerald-600 bg-emerald-50 py-1 rounded-xl">
+                        <div className="mt-2.5 text-xs font-extrabold text-emerald-700 bg-emerald-100 py-1.5 rounded-xl">
                           ✅ ใช้คูปองนี้เรียบร้อยแล้ว
                         </div>
                       )}
                     </div>
-                  ) : (
-                    <div
-                      onClick={() =>
-                        setActiveReactMenuId(activeReactMenuId === msg.id ? null : msg.id)
-                      }
-                      className={`px-4 py-2.5 rounded-[1.6rem] shadow-xs cursor-pointer transition-all ${
-                        isHealthAlert
-                          ? 'bg-rose-50 border-2 border-rose-200 text-rose-800'
-                          : isMe
-                          ? 'bg-emerald-500 text-white rounded-br-md'
-                          : 'bg-white text-gray-800 border border-emerald-50 rounded-bl-md'
-                      }`}
-                    >
-                      {msg.imageUrl && (
-                        <img
-                          src={resolveMediaUrl(msg.imageUrl)}
-                          alt={msg.text || 'รูปภาพในแชท'}
-                          onClick={(ev) => {
-                            ev.stopPropagation();
-                            setLightboxUrl(resolveMediaUrl(msg.imageUrl));
-                          }}
-                          className="rounded-2xl max-h-60 w-auto object-cover mb-1.5 cursor-zoom-in"
-                        />
-                      )}
+                  ) : msg.type === 'weather' && msg.weatherPayload ? (
+                    <div className="space-y-1.5 min-w-[245px] max-w-full">
+                      <WeatherCard weather={msg.weatherPayload} />
                       {msg.text && (
-                        <div className="text-sm sm:text-base whitespace-pre-wrap break-words leading-relaxed">
-                          {msg.text}
+                        <div className="px-3.5 py-2 rounded-2xl bg-white border border-emerald-100 text-sm sm:text-base text-gray-800 font-medium">
+                          💬 “{msg.text}”
                         </div>
+                      )}
+                    </div>
+                  ) : (
+                    <div className="flex items-center gap-1.5">
+                      <div
+                        onClick={() =>
+                          setActiveReactMenuId(activeReactMenuId === msg.id ? null : msg.id)
+                        }
+                        className={`px-4 py-3 rounded-[1.5rem] shadow-xs cursor-pointer transition-all ${
+                          isHealthAlert
+                            ? 'bg-rose-50 border-2 border-rose-300 text-rose-900'
+                            : isMe
+                            ? 'bg-emerald-500 text-white rounded-br-md'
+                            : 'bg-white text-gray-800 border-2 border-emerald-100 rounded-bl-md'
+                        }`}
+                      >
+                        {msg.imageUrl && (
+                          <img
+                            src={resolveMediaUrl(msg.imageUrl)}
+                            alt={msg.text || 'รูปภาพในแชท'}
+                            onClick={(ev) => {
+                              ev.stopPropagation();
+                              setLightboxUrl(resolveMediaUrl(msg.imageUrl));
+                            }}
+                            className="rounded-2xl max-h-64 w-auto object-cover mb-2 cursor-zoom-in"
+                          />
+                        )}
+                        {msg.text && (
+                          <div className="text-base sm:text-lg whitespace-pre-wrap break-words leading-relaxed font-medium">
+                            {msg.text}
+                          </div>
+                        )}
+                        {msg.weatherPayload && (
+                          <div className="mt-2">
+                            <WeatherCard weather={msg.weatherPayload} compact />
+                          </div>
+                        )}
+                      </div>
+
+                      {/* ปุ่มกดหัวใจด่วนข้างข้อความคนอื่น — เห็นชัดไม่ต้องเดา */}
+                      {!isMe && (
+                        <button
+                          type="button"
+                          onClick={() => handleToggleReaction(msg.id, '❤️')}
+                          className="w-9 h-9 rounded-full bg-white border border-pink-200 hover:bg-pink-50 flex items-center justify-center text-base shadow-2xs shrink-0 active:scale-90"
+                          title="กดส่งหัวใจ"
+                        >
+                          ❤️
+                        </button>
                       )}
                     </div>
                   )}
 
-                  {/* รีแอคชันบนข้อความ */}
+                  {/* รีแอคชันที่กดแล้ว */}
                   {msg.reactions && msg.reactions.length > 0 && (
                     <div className="flex flex-wrap gap-1 px-1">
                       {Object.entries(
@@ -421,7 +479,7 @@ export default function FamilyChat({
                           key={emoji}
                           type="button"
                           onClick={() => handleToggleReaction(msg.id, emoji)}
-                          className="text-xs bg-white border border-pink-100 px-2 py-0.5 rounded-full shadow-xs"
+                          className="text-sm bg-white border border-pink-200 px-2.5 py-0.5 rounded-full shadow-2xs font-bold"
                         >
                           {emoji} {count > 1 ? count : ''}
                         </button>
@@ -429,15 +487,14 @@ export default function FamilyChat({
                     </div>
                   )}
 
-                  {/* เมนูกดรีแอคชัน & ตอบกลับ */}
                   {activeReactMenuId === msg.id && (
-                    <div className="flex items-center gap-1 bg-white px-2.5 py-1.5 rounded-full shadow-md border border-emerald-100">
+                    <div className="flex items-center gap-1.5 bg-white px-3 py-1.5 rounded-full shadow-md border-2 border-emerald-200">
                       {MSG_REACTIONS.map((emoji) => (
                         <button
                           key={emoji}
                           type="button"
                           onClick={() => handleToggleReaction(msg.id, emoji)}
-                          className="text-lg hover:scale-125 transition-transform px-1"
+                          className="text-xl hover:scale-125 transition-transform px-1"
                         >
                           {emoji}
                         </button>
@@ -448,14 +505,14 @@ export default function FamilyChat({
                           setReplyTo(msg);
                           setActiveReactMenuId(null);
                         }}
-                        className="text-xs font-bold text-emerald-600 pl-2 border-l border-gray-200"
+                        className="text-xs font-extrabold text-emerald-700 pl-2 border-l border-gray-200"
                       >
-                        ↩️ ตอบ
+                        ↩️ ตอบกลับ
                       </button>
                     </div>
                   )}
 
-                  <div className="text-[10px] text-gray-400 px-1">{msg.createdAtFormatted}</div>
+                  <div className="text-[11px] text-gray-400 px-1">{msg.createdAtFormatted}</div>
                 </div>
               </div>
             );
@@ -464,36 +521,52 @@ export default function FamilyChat({
         <div ref={bottomRef} />
       </div>
 
-      {/* ปุ่มทักด่วน 1 แตะ (เหมาะมากสำหรับคุณพ่อคุณแม่) */}
-      <div className="px-3 py-2 bg-white border-t border-emerald-50 flex gap-1.5 overflow-x-auto">
-        {QUICK_PHRASES.map((phrase) => (
-          <button
-            key={phrase}
-            type="button"
-            disabled={isSending}
-            onClick={() => handleSendMessage(null, phrase, 'quick')}
-            className="shrink-0 px-3 py-1 rounded-full bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-bold transition-colors active:scale-95"
-          >
-            {phrase}
-          </button>
-        ))}
-      </div>
+      {/* แผงข้อความทักด่วน (เปิด/ปิดได้ ไม่เกะกะหน้าจอ) */}
+      {showQuickPhrases && (
+        <div className="p-3 bg-amber-50 border-t border-amber-200 space-y-2">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-extrabold text-amber-800">
+              ⚡ แตะข้อความเพื่อส่งทันที (ไม่ต้องพิมพ์เอง):
+            </span>
+            <button
+              type="button"
+              onClick={() => setShowQuickPhrases(false)}
+              className="text-xs font-bold text-gray-500"
+            >
+              ปิด ✕
+            </button>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {QUICK_PHRASES.map((phrase) => (
+              <button
+                key={phrase}
+                type="button"
+                disabled={isSending}
+                onClick={() => handleSendMessage(null, phrase, 'quick')}
+                className="px-3.5 py-2 rounded-xl bg-white hover:bg-emerald-50 border border-amber-200 text-gray-800 text-sm font-bold shadow-2xs active:scale-95"
+              >
+                {phrase}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
 
-      {/* แสดงตัวอย่างรูปหรือข้อความตอบกลับที่กำลังจะส่ง */}
+      {/* ตัวอย่างรูปที่จะส่ง หรือข้อความที่กำลังตอบกลับ */}
       {(pendingImage || replyTo) && (
-        <div className="px-3 py-2 bg-emerald-50/70 border-t border-emerald-100 flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2 min-w-0">
+        <div className="px-3.5 py-2.5 bg-emerald-50 border-t border-emerald-200 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2.5 min-w-0">
             {pendingImage && (
               <img
                 src={pendingImage.dataUrl}
                 alt="preview"
-                className="w-12 h-12 rounded-xl object-cover border-2 border-white shadow-sm"
+                className="w-14 h-14 rounded-xl object-cover border-2 border-white shadow-sm"
               />
             )}
-            <div className="text-xs text-emerald-800 font-medium truncate">
+            <div className="text-sm text-emerald-900 font-bold truncate">
               {pendingImage
-                ? 'พร้อมส่งรูปภาพแล้ว (พิมพ์แคปชันเพิ่มได้)'
-                : `กำลังตอบกลับ ${replyTo?.sender?.displayName}: ${replyTo?.text}`}
+                ? '📷 เลือกรูปแล้ว กดปุ่ม “ส่ง” ด้านล่างได้เลย!'
+                : `↩️ ตอบ ${replyTo?.sender?.displayName}: ${replyTo?.text}`}
             </div>
           </div>
           <button
@@ -502,18 +575,15 @@ export default function FamilyChat({
               setPendingImage(null);
               setReplyTo(null);
             }}
-            className="w-7 h-7 rounded-full bg-white text-gray-500 font-bold text-xs shrink-0"
+            className="px-2.5 py-1 rounded-xl bg-white text-rose-600 font-bold text-xs shrink-0 border border-rose-200"
           >
-            ✕
+            ยกเลิก
           </button>
         </div>
       )}
 
-      {/* แถบพิมพ์ข้อความ + ปุ่มส่งรูป + ปุ่มส่งของขวัญ */}
-      <form
-        onSubmit={handleSendMessage}
-        className="p-2.5 bg-white border-t border-emerald-100 flex items-center gap-2"
-      >
+      {/* 3. แถบปุ่มเครื่องมือมีคำอธิบายชัดเจนทุกปุ่ม + ช่องพิมพ์ข้อความ */}
+      <div className="p-2.5 bg-white border-t-2 border-emerald-100 space-y-2">
         <input
           ref={fileInputRef}
           type="file"
@@ -521,40 +591,69 @@ export default function FamilyChat({
           onChange={handleSelectImage}
           className="hidden"
         />
-        <button
-          type="button"
-          onClick={() => fileInputRef.current?.click()}
-          className="w-10 h-10 rounded-full bg-sky-50 hover:bg-sky-100 text-sky-600 flex items-center justify-center text-xl shrink-0 active:scale-90 transition-all"
-          title="ส่งรูปภาพ"
-        >
-          📷
-        </button>
-        <button
-          type="button"
-          onClick={() => setShowGiftModal(true)}
-          className="w-10 h-10 rounded-full bg-pink-50 hover:bg-pink-100 text-pink-600 flex items-center justify-center text-xl shrink-0 active:scale-90 transition-all"
-          title="ส่งของขวัญหรือคูปองฟรี"
-        >
-          🎁
-        </button>
 
-        <input
-          type="text"
-          maxLength={1000}
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-          placeholder="พิมพ์ข้อความคุยกับคนในบ้าน..."
-          className="flex-1 px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-full text-sm sm:text-base focus:outline-none focus:border-emerald-400 focus:bg-white"
-        />
+        {/* ปุ่มคำสั่งพร้อมตัวหนังสือกำกับ ไม่ต้องเดาไอคอน (4 ปุ่มใหญ่จัดเป็น 2x2 บนมือถือ / 4 ช่องบนจอใหญ่) */}
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+          <button
+            type="button"
+            onClick={() => fileInputRef.current?.click()}
+            className="py-2 px-2 rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-200 text-sky-800 font-extrabold text-xs sm:text-sm flex items-center justify-center gap-1.5 active:scale-95"
+          >
+            <span className="text-lg">📷</span>
+            <span>ส่งรูปภาพ</span>
+          </button>
 
-        <button
-          type="submit"
-          disabled={isSending || (!text.trim() && !pendingImage)}
-          className="px-4 h-10 rounded-full bg-emerald-500 hover:bg-emerald-600 disabled:bg-emerald-200 text-white font-bold text-sm shrink-0 active:scale-95 transition-all"
-        >
-          {isSending ? '...' : 'ส่ง ➤'}
-        </button>
-      </form>
+          <button
+            type="button"
+            onClick={() => setShowGiftModal(true)}
+            className="py-2 px-2 rounded-xl bg-pink-50 hover:bg-pink-100 border border-pink-200 text-pink-800 font-extrabold text-xs sm:text-sm flex items-center justify-center gap-1.5 active:scale-95"
+          >
+            <span className="text-lg">🎁</span>
+            <span>ส่งของขวัญ</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setShowWeatherModal(true)}
+            className="py-2 px-2 rounded-xl bg-teal-50 hover:bg-teal-100 border border-teal-200 text-teal-800 font-extrabold text-xs sm:text-sm flex items-center justify-center gap-1.5 active:scale-95"
+          >
+            <span className="text-lg">🌤️</span>
+            <span>ส่งฝุ่น/อากาศ</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setShowQuickPhrases((prev) => !prev)}
+            className={`py-2 px-2 rounded-xl border font-extrabold text-xs sm:text-sm flex items-center justify-center gap-1.5 active:scale-95 ${
+              showQuickPhrases
+                ? 'bg-amber-400 border-amber-400 text-white'
+                : 'bg-amber-50 hover:bg-amber-100 border-amber-200 text-amber-900'
+            }`}
+          >
+            <span className="text-lg">⚡</span>
+            <span>ข้อความด่วน</span>
+          </button>
+        </div>
+
+        <form onSubmit={handleSendMessage} className="flex items-center gap-2">
+          <input
+            type="text"
+            maxLength={1000}
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            placeholder="พิมพ์ข้อความตรงนี้..."
+            className="flex-1 px-4 py-3 bg-gray-50 border-2 border-gray-200 rounded-2xl text-base focus:outline-none focus:border-emerald-500 focus:bg-white"
+          />
+
+          <button
+            type="submit"
+            disabled={isSending || (!text.trim() && !pendingImage)}
+            className="px-5 py-3 rounded-2xl bg-emerald-500 hover:bg-emerald-600 disabled:bg-gray-200 disabled:text-gray-400 text-white font-extrabold text-base shrink-0 active:scale-95 transition-all shadow-sm"
+          >
+            {isSending ? 'รอ...' : 'ส่ง ➤'}
+          </button>
+        </form>
+      </div>
 
       {/* Lightbox ดูรูปเต็มจอ */}
       {lightboxUrl && (
@@ -583,6 +682,14 @@ export default function FamilyChat({
           loadMessages(activeRoomId);
           loadRooms();
         }}
+      />
+
+      {/* Modal ส่งค่าฝุ่น PM2.5 & สภาพอากาศตรงที่อยู่ */}
+      <WeatherShareModal
+        isOpen={showWeatherModal}
+        onClose={() => setShowWeatherModal(false)}
+        mode="chat"
+        onConfirmWeather={(w, note) => handleSendWeather(w, note)}
       />
     </div>
   );

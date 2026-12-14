@@ -41,6 +41,7 @@ async function createChatMessage({
   imageUrl = null,
   giftId = null,
   giftPayload = null,
+  weatherPayload = null,
   replyTo = null,
 }) {
   const db = getDb();
@@ -61,6 +62,7 @@ async function createChatMessage({
     imageUrl: imageUrl || null,
     giftId: giftId || null,
     giftPayload: giftPayload || null,
+    weatherPayload: weatherPayload || null,
     replyTo: replyTo || null,
     reactions: [],
     createdAt: now,
@@ -74,6 +76,7 @@ async function createChatMessage({
   if (!previewText) {
     if (type === 'image') previewText = '📷 ส่งรูปภาพ';
     else if (type === 'gift') previewText = `🎁 ส่ง${giftPayload?.giftName || 'ของขวัญ'}`;
+    else if (type === 'weather') previewText = `🌤️ แชร์สภาพอากาศ/ฝุ่น (${weatherPayload?.locationName || ''})`;
     else if (type === 'health_alert') previewText = '🩺 อัปเดตสุขภาพ';
   }
 

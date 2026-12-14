@@ -6,9 +6,7 @@ import BottomNav from './components/BottomNav';
 import FamilyHomeTab from './components/FamilyHomeTab';
 import FamilyChat from './components/FamilyChat';
 import GiftWalletTab from './components/GiftWalletTab';
-import DashboardTab from './components/DashboardTab';
-import FamilyBoard from './components/FamilyBoard';
-import ProfileCustomizer from './components/ProfileCustomizer';
+import MyMenuTab from './components/MyMenuTab';
 import NotificationCenter from './components/NotificationCenter';
 import AdminPanel from './components/AdminPanel';
 import PhotoAlbumModal from './components/PhotoAlbumModal';
@@ -60,17 +58,16 @@ function App() {
   const [profiles, setProfiles] = useState(FALLBACK_PROFILES);
   const [loggedInProfile, setLoggedInProfile] = useState(null);
 
-  // เปิดแอปมาทุกครั้งต้องกลับไปที่หน้าแรกที่มีบ้านตั้งอยู่ ('home') เสมอ!
-  const [activeTab, setActiveTab] = useState('home'); // home | chat | gifts | health | customize | notifications
+  // เปิดแอปมาทุกครั้งจะเริ่มที่หน้าบ้าน ('home') เสมอ
+  const [activeTab, setActiveTab] = useState('home'); // home | chat | gifts | me | notifications
   const [activeChatRoomId, setActiveChatRoomId] = useState('family');
-  const [healthSubTab, setHealthSubTab] = useState('my'); // my | family_bp
 
   const [showAdmin, setShowAdmin] = useState(() => window.location.pathname === '/admin');
   const [showAlbum, setShowAlbum] = useState(false);
   const [celebrationGift, setCelebrationGift] = useState(null);
   const [onlineUserIds, setOnlineUserIds] = useState([]);
 
-  // ข้อมูลสุขภาพ (แท็บรอง) + แจ้งเตือน
+  // ข้อมูลสุขภาพ (ฟีเจอร์รองในเมนูของฉัน) + แจ้งเตือน
   const [stats, setStats] = useState({
     avgSys: 0,
     avgDia: 0,
@@ -125,7 +122,7 @@ function App() {
       const stored = localStorage.getItem('pmiProfile');
       if (stored) {
         setLoggedInProfile(JSON.parse(stored));
-        setActiveTab('home'); // กลับหน้าบ้านเสมอเมื่อเปิดแอป
+        setActiveTab('home');
       }
     } catch {
       localStorage.removeItem('pmiProfile');
@@ -160,7 +157,6 @@ function App() {
     }
   }, []);
 
-  // เชื่อม Presence + โหลดข้อมูลแจ้งเตือนและสุขภาพเบื้องหลัง
   useEffect(() => {
     if (backendStatus === 'ready' && loggedInProfile?.id) {
       fetchPersonalHealth(loggedInProfile.id);
@@ -201,7 +197,7 @@ function App() {
   const handleSelectProfile = (profile) => {
     setLoggedInProfile(profile);
     localStorage.setItem('pmiProfile', JSON.stringify(profile));
-    setActiveTab('home'); // เปิดเข้าหน้าบ้านเสมอ
+    setActiveTab('home');
   };
 
   const handleLogout = () => {
@@ -261,13 +257,13 @@ function App() {
 
   return (
     <div className="min-h-screen bg-polka font-Kanit pb-28">
-      {/* Header ด้านบน: อวตาร + กระดิ่งแจ้งเตือน + หลังบ้าน + สลับโปรไฟล์ */}
-      <header className="bg-white/90 backdrop-blur-md px-4 py-3 shadow-sm sticky top-0 z-20 rounded-b-[2rem] border-b border-emerald-50 no-print">
+      {/* Header ด้านบนเรียบง่าย: ชื่อผู้ใช้ + ปุ่มแจ้งเตือนมีข้อความกำกับ + ปุ่มสลับคน */}
+      <header className="bg-white/95 backdrop-blur-md px-4 py-3 shadow-sm sticky top-0 z-20 rounded-b-[1.8rem] border-b-2 border-emerald-100 no-print">
         <div className="max-w-xl mx-auto flex justify-between items-center gap-2">
           <button
             type="button"
             onClick={() => setActiveTab('home')}
-            className="flex items-center gap-3 text-left group min-w-0"
+            className="flex items-center gap-2.5 text-left group min-w-0"
             title="กลับหน้าบ้าน"
           >
             <AvatarRenderer
@@ -276,51 +272,40 @@ function App() {
               className="group-hover:scale-105 transition-transform"
             />
             <div className="min-w-0">
-              <div className="text-xs text-emerald-500 font-bold">🏡 บ้านของเรา</div>
+              <div className="text-xs text-emerald-600 font-bold">🏡 บ้านของเรา</div>
               <div className="text-lg font-extrabold text-gray-800 truncate">
                 {loggedInProfile.displayName || loggedInProfile.name}
               </div>
             </div>
           </button>
 
-          <div className="flex items-center gap-1.5 shrink-0">
-            {/* กระดิ่งแจ้งเตือน */}
+          <div className="flex items-center gap-2 shrink-0">
+            {/* ปุ่มแจ้งเตือนพร้อมตัวหนังสือกำกับชัดเจน */}
             <button
               type="button"
               onClick={() => {
                 setActiveTab(activeTab === 'notifications' ? 'home' : 'notifications');
                 fetchUserNotifications(loggedInProfile.id);
               }}
-              className={`relative w-10 h-10 rounded-full flex items-center justify-center transition-colors text-lg ${
+              className={`relative px-3.5 h-11 rounded-2xl flex items-center gap-1.5 font-extrabold text-sm border-2 transition-all active:scale-95 ${
                 activeTab === 'notifications'
-                  ? 'bg-emerald-500 text-white'
-                  : 'bg-amber-50 hover:bg-amber-100 text-amber-600'
+                  ? 'bg-emerald-500 border-emerald-500 text-white'
+                  : 'bg-amber-50 hover:bg-amber-100 border-amber-200 text-amber-900'
               }`}
-              title="กล่องแจ้งเตือน"
             >
-              🔔
+              <span className="text-lg">🔔</span>
+              <span>แจ้งเตือน</span>
               {unreadCount > 0 && (
-                <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 bg-rose-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center">
+                <span className="min-w-[20px] h-5 px-1.5 bg-rose-500 text-white text-xs font-extrabold rounded-full flex items-center justify-center">
                   {unreadCount > 9 ? '9+' : unreadCount}
                 </span>
               )}
             </button>
 
-            {/* ปุ่มเข้าหลังบ้านส่งแจ้งเตือน */}
-            <button
-              type="button"
-              onClick={() => setShowAdmin(true)}
-              className="w-10 h-10 bg-slate-100 hover:bg-emerald-100 text-slate-600 hover:text-emerald-700 rounded-full flex items-center justify-center transition-colors text-lg"
-              title="ระบบหลังบ้านส่งแจ้งเตือน"
-            >
-              ⚙️
-            </button>
-
             <button
               type="button"
               onClick={handleLogout}
-              className="px-3 h-10 bg-emerald-50 hover:bg-rose-50 text-emerald-700 hover:text-rose-500 rounded-full flex items-center justify-center transition-colors text-xs font-bold"
-              title="เปลี่ยนโปรไฟล์"
+              className="px-3 h-11 bg-gray-100 hover:bg-rose-50 text-gray-700 hover:text-rose-600 rounded-2xl flex items-center justify-center transition-colors text-xs sm:text-sm font-bold"
             >
               สลับคน
             </button>
@@ -329,7 +314,7 @@ function App() {
       </header>
 
       {/* เนื้อหาหลักตามแท็บ */}
-      <main className="max-w-xl mx-auto p-4 mt-1">
+      <main className="max-w-xl mx-auto p-3.5 sm:p-4 mt-1">
         {activeTab === 'home' && (
           <FamilyHomeTab
             currentProfile={loggedInProfile}
@@ -337,7 +322,6 @@ function App() {
             onlineUserIds={onlineUserIds}
             onOpenChatRoom={handleOpenChatRoom}
             onOpenAlbum={() => setShowAlbum(true)}
-            onGoToHealth={() => setActiveTab('health')}
             onProfileUpdated={handleProfileUpdated}
             onGiftCelebration={(g) => setCelebrationGift(g)}
           />
@@ -362,70 +346,44 @@ function App() {
           />
         )}
 
-        {/* แท็บสุขภาพ (ฟีเจอร์รอง — ยังครบทั้งบันทึกส่วนตัวและดูภาพรวมความดันบ้าน) */}
-        {activeTab === 'health' && (
-          <div className="space-y-4">
-            <div className="grid grid-cols-2 gap-1.5 bg-white p-1.5 rounded-2xl shadow-sm border border-emerald-50 no-print">
-              <button
-                type="button"
-                onClick={() => setHealthSubTab('my')}
-                className={`py-2.5 rounded-xl text-sm font-bold transition-all ${
-                  healthSubTab === 'my'
-                    ? 'bg-emerald-500 text-white shadow-sm'
-                    : 'text-gray-500 hover:bg-emerald-50'
-                }`}
-              >
-                📝 บันทึกความดันของฉัน
-              </button>
-              <button
-                type="button"
-                onClick={() => setHealthSubTab('family_bp')}
-                className={`py-2.5 rounded-xl text-sm font-bold transition-all ${
-                  healthSubTab === 'family_bp'
-                    ? 'bg-emerald-500 text-white shadow-sm'
-                    : 'text-gray-500 hover:bg-emerald-50'
-                }`}
-              >
-                🩺 สุขภาพทุกคนในบ้าน
-              </button>
-            </div>
-
-            {healthSubTab === 'my' ? (
-              <DashboardTab
-                profile={loggedInProfile}
-                stats={stats}
-                history={history}
-                isLoading={isDashboardLoading}
-                onDataChanged={() => {
-                  fetchPersonalHealth(loggedInProfile.id);
-                  fetchUserNotifications(loggedInProfile.id);
-                }}
-                onUnlockedItems={handleUnlockedItems}
-              />
-            ) : (
-              <FamilyBoard
-                currentProfile={loggedInProfile}
-                onGoToLog={() => setHealthSubTab('my')}
-              />
-            )}
-          </div>
-        )}
-
-        {activeTab === 'customize' && (
-          <ProfileCustomizer
+        {activeTab === 'me' && (
+          <MyMenuTab
             profile={loggedInProfile}
-            streak={stats.streak || 0}
+            stats={stats}
+            history={history}
+            isHealthLoading={isDashboardLoading}
+            unreadCount={unreadCount}
             onProfileUpdated={handleProfileUpdated}
+            onHealthDataChanged={() => {
+              fetchPersonalHealth(loggedInProfile.id);
+              fetchUserNotifications(loggedInProfile.id);
+            }}
+            onUnlockedItems={handleUnlockedItems}
+            onOpenNotifications={() => {
+              setActiveTab('notifications');
+              fetchUserNotifications(loggedInProfile.id);
+            }}
+            onSwitchProfile={handleLogout}
+            onOpenAdmin={() => setShowAdmin(true)}
           />
         )}
 
         {activeTab === 'notifications' && (
-          <NotificationCenter
-            profile={loggedInProfile}
-            notifications={notifications}
-            unreadCount={unreadCount}
-            onRefresh={() => fetchUserNotifications(loggedInProfile.id)}
-          />
+          <div className="space-y-4">
+            <button
+              type="button"
+              onClick={() => setActiveTab('home')}
+              className="px-4 py-2.5 rounded-2xl bg-white border-2 border-emerald-200 text-emerald-700 font-extrabold text-sm shadow-2xs"
+            >
+              ← กลับไปหน้าบ้าน
+            </button>
+            <NotificationCenter
+              profile={loggedInProfile}
+              notifications={notifications}
+              unreadCount={unreadCount}
+              onRefresh={() => fetchUserNotifications(loggedInProfile.id)}
+            />
+          </div>
         )}
       </main>
 
@@ -442,7 +400,7 @@ function App() {
         onClose={() => setCelebrationGift(null)}
       />
 
-      {/* แถบเมนูด้านล่าง (5 แท็บ Communication-First) */}
+      {/* แถบเมนูหลักด้านล่าง 4 แท็บใหญ่ชัดเจน */}
       <BottomNav
         activeTab={activeTab === 'notifications' ? 'home' : activeTab}
         onChangeTab={(nextTab) => setActiveTab(nextTab)}
