@@ -31,7 +31,7 @@ export default function ProfileSelection({ profiles, onSelectProfile, onOpenAdmi
               key={profile.id}
               type="button"
               onClick={() => onSelectProfile(profile)}
-              className="group flex items-center p-4 bg-white rounded-[2rem] shadow-md hover:shadow-xl border-4 border-emerald-100 hover:border-emerald-400 transition-all active:scale-98 text-left relative"
+              className="group flex items-center p-4 bg-white rounded-card shadow-md hover:shadow-xl border-4 border-emerald-100 hover:border-emerald-400 transition-all active:scale-98 text-left relative"
             >
               <div className="mr-4 shrink-0">
                 <AvatarRenderer avatar={profile.avatar} size={80} />

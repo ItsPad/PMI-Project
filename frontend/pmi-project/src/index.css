@@ -1,12 +1,62 @@
-body {
-  font-family: 'Kanit', sans-serif;
-  background-color: #f8fafc;
-  color: #334155;
-  -webkit-tap-highlight-color: transparent;
+@import 'tailwindcss';
+
+/*
+ * Design tokens ของแอป
+ * - ขนาดตัวหนังสือขยายจากค่ามาตรฐานของ Tailwind ให้อ่านง่ายสำหรับผู้สูงอายุ
+ *   (เล็กสุด text-xs = 14px) และเพิ่ม line-height ให้สระ/วรรณยุกต์ภาษาไทยไม่ชนกัน
+ * - ความโค้งมุมใช้ 3 ขนาดหลัก: rounded-xl (ปุ่มเล็ก/ช่องกรอก), rounded-2xl (ปุ่ม/การ์ดย่อย), rounded-card (การ์ดใหญ่/หน้าต่าง)
+ */
+@theme {
+  --font-sans: 'Kanit', ui-sans-serif, system-ui, sans-serif;
+
+  --text-xs: 0.875rem;
+  --text-xs--line-height: 1.4;
+  --text-sm: 0.9375rem;
+  --text-sm--line-height: 1.5;
+  --text-base: 1.0625rem;
+  --text-base--line-height: 1.6;
+  --text-lg: 1.1875rem;
+  --text-lg--line-height: 1.55;
+  --text-xl: 1.3125rem;
+  --text-xl--line-height: 1.5;
+  --text-2xl: 1.5625rem;
+  --text-2xl--line-height: 1.4;
+
+  --radius-card: 1.75rem;
+}
+
+@layer base {
+  /* Tailwind v4 เปลี่ยนสีขอบเริ่มต้นเป็น currentColor — คืนค่าให้เป็นสีเทาอ่อนเหมือนเดิม */
+  *,
+  ::after,
+  ::before,
+  ::backdrop,
+  ::file-selector-button {
+    border-color: var(--color-gray-200, currentColor);
+  }
+
+  /* Tailwind v4 ไม่ใส่ cursor: pointer ให้ปุ่มแล้ว */
+  button:not(:disabled),
+  [role='button']:not(:disabled) {
+    cursor: pointer;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    background-color: #f8fafc;
+    color: #334155;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* วงโฟกัสชัดเจนเมื่อใช้คีย์บอร์ด */
+  :focus-visible {
+    outline: 3px solid var(--color-emerald-500);
+    outline-offset: 2px;
+  }
 }
 
 .font-Kanit {
-  font-family: 'Kanit', sans-serif;
+  font-family: var(--font-sans);
 }
 
 /* ซ่อนลูกศรขึ้นลงในช่อง input number */
@@ -16,7 +66,7 @@ input[type='number']::-webkit-outer-spin-button {
   margin: 0;
 }
 
-/* พื้นหลังลายจุดน่ารักๆ แบบบางเบา */
+/* พื้นหลังลายจุดบางเบา */
 .bg-polka {
   background-image: radial-gradient(#10b98126 1.5px, transparent 1.5px);
   background-size: 22px 22px;
@@ -26,6 +76,31 @@ input[type='number']::-webkit-outer-spin-button {
 /* Safe area padding สำหรับมือถือที่มีแถบด้านล่าง */
 .pb-safe {
   padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(-12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-toast-in {
+  animation: toast-in 0.25s ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }
 
 @media print {

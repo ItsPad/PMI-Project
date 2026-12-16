@@ -14,10 +14,12 @@ export default function GiftCelebrationOverlay({ gift, onClose }) {
   return (
     <div
       onClick={onClose}
+      role="status"
+      aria-live="polite"
       className="fixed inset-0 z-50 bg-black/45 backdrop-blur-xs flex items-center justify-center p-4 cursor-pointer"
     >
-      <div className="bg-white rounded-[2.5rem] p-8 max-w-xs w-full text-center shadow-2xl border-4 border-pink-100 animate-bounce">
-        <div className="text-7xl mb-3">{gift.giftEmoji || '🎁'}</div>
+      <div className="bg-white rounded-card p-8 max-w-xs w-full text-center shadow-2xl border-4 border-pink-100">
+        <div className="text-7xl mb-3 animate-bounce" aria-hidden="true">{gift.giftEmoji || '🎁'}</div>
         <div className="text-xs font-bold uppercase tracking-wider text-pink-500 mb-1">
           {gift.isCoupon ? '🎟️ คูปองความรักใช้ได้จริง!' : '✨ ส่งของขวัญแห่งความรัก'}
         </div>
@@ -32,7 +34,7 @@ export default function GiftCelebrationOverlay({ gift, onClose }) {
             “{gift.message}”
           </p>
         )}
-        <p className="text-[11px] text-gray-400 mt-4">แตะเพื่อปิด</p>
+        <p className="text-xs text-gray-500 mt-4">แตะเพื่อปิด</p>
       </div>
     </div>
   );

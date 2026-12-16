@@ -1,14 +1,16 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { api, resolveMediaUrl } from '../services/api';
 import { compressImageFile } from '../utils/imageCompressor';
+import Modal, { ModalHeader } from './ui/Modal';
+import { useToast } from './ui/UIProvider';
 
 export default function PhotoAlbumModal({ isOpen, onClose, currentProfile }) {
+  const toast = useToast();
   const [photos, setPhotos] = useState([]);
   const [isLoading, setIsLoading] = useState(false);
   const [lightboxPhoto, setLightboxPhoto] = useState(null);
   const [isUploading, setIsUploading] = useState(false);
   const [caption, setCaption] = useState('');
-  const [storageDriver, setStorageDriver] = useState('firestore');
   const fileRef = useRef(null);
 
   const loadAlbum = async () => {
@@ -16,7 +18,6 @@ export default function PhotoAlbumModal({ isOpen, onClose, currentProfile }) {
     try {
       const data = await api.getAlbum();
       setPhotos(data.photos || []);
-      setStorageDriver(data.storageDriver || 'firestore');
     } catch (err) {
       console.error(err);
     } finally {
@@ -42,7 +43,7 @@ export default function PhotoAlbumModal({ isOpen, onClose, currentProfile }) {
       setCaption('');
       loadAlbum();
     } catch (err) {
-      alert(err.message || 'อัปโหลดรูปไม่สำเร็จ');
+      toast(err.message || 'อัปโหลดรูปไม่สำเร็จ', { type: 'error' });
     } finally {
       setIsUploading(false);
       if (fileRef.current) fileRef.current.value = '';
@@ -52,26 +53,23 @@ export default function PhotoAlbumModal({ isOpen, onClose, currentProfile }) {
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 font-Kanit">
-      <div className="bg-white rounded-[2.2rem] max-w-2xl w-full max-h-[88vh] flex flex-col overflow-hidden shadow-2xl">
-        {/* Header */}
-        <div className="p-4 sm:p-5 border-b border-emerald-50 flex items-center justify-between gap-2">
-          <div>
-            <h3 className="text-xl font-extrabold text-gray-800 flex items-center gap-2">
-              <span>📸</span> อัลบั้มความทรงจำบ้านเรา
-            </h3>
-            <p className="text-xs text-gray-400">
-              รวมทุกรูปจากแชทกลุ่มครอบครัว ({photos.length} รูป • เก็บบน {storageDriver})
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="w-9 h-9 rounded-full bg-gray-100 hover:bg-rose-100 text-gray-600 font-bold"
-          >
-            ✕
-          </button>
-        </div>
+    <>
+      <Modal
+        isOpen={isOpen}
+        onClose={onClose}
+        size="xl"
+        scrollable={false}
+        labelledBy="album-modal-title"
+        panelClassName=""
+      >
+        <ModalHeader
+          id="album-modal-title"
+          icon="📸"
+          title="อัลบั้มความทรงจำบ้านเรา"
+          subtitle={`รวมทุกรูปจากแชทกลุ่มครอบครัว (${photos.length} รูป)`}
+          onClose={onClose}
+          className="p-4 sm:p-5 border-b border-emerald-50"
+        />
 
         {/* แถบเพิ่มรูปลงอัลบั้ม */}
         <div className="p-3.5 bg-emerald-50/50 border-b border-emerald-50 flex gap-2 items-center">
@@ -105,7 +103,7 @@ export default function PhotoAlbumModal({ isOpen, onClose, currentProfile }) {
           {isLoading ? (
             <div className="py-12 text-center text-emerald-500 animate-pulse">กำลังเปิดอัลบั้ม...</div>
           ) : photos.length === 0 ? (
-            <div className="py-14 text-center text-gray-400">
+            <div className="py-14 text-center text-gray-500">
               <div className="text-5xl mb-2 opacity-60">🖼️</div>
               <p>ยังไม่มีรูปในอัลบั้ม ส่งรูปในแชทกลุ่มหรือกดเพิ่มรูปด้านบนได้เลย!</p>
             </div>
@@ -125,11 +123,11 @@ export default function PhotoAlbumModal({ isOpen, onClose, currentProfile }) {
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform"
                   />
                   <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent p-2 text-left text-white">
-                    <div className="text-[11px] font-bold truncate">
+                    <div className="text-xs font-bold truncate">
                       {photo.uploader?.displayName || photo.uploaderId}
                     </div>
                     {photo.caption && (
-                      <div className="text-[10px] text-white/85 truncate">{photo.caption}</div>
+                      <div className="text-xs text-white/85 truncate">{photo.caption}</div>
                     )}
                   </div>
                 </button>
@@ -137,14 +135,17 @@ export default function PhotoAlbumModal({ isOpen, onClose, currentProfile }) {
             </div>
           )}
         </div>
-      </div>
+      </Modal>
 
       {/* Lightbox ดูรูปเต็มจอ */}
-      {lightboxPhoto && (
-        <div
-          onClick={() => setLightboxPhoto(null)}
-          className="fixed inset-0 z-60 bg-black/85 flex flex-col items-center justify-center p-4"
-        >
+      <Modal
+        isOpen={Boolean(lightboxPhoto)}
+        onClose={() => setLightboxPhoto(null)}
+        variant="media"
+        ariaLabel="ดูรูปขนาดเต็ม"
+      >
+        {lightboxPhoto && (
+        <>
           <img
             src={resolveMediaUrl(lightboxPhoto.imageUrl)}
             alt={lightboxPhoto.caption || 'รูปครอบครัว'}
@@ -156,8 +157,9 @@ export default function PhotoAlbumModal({ isOpen, onClose, currentProfile }) {
             </div>
             {lightboxPhoto.caption && <div className="text-sm text-white/80 mt-0.5">{lightboxPhoto.caption}</div>}
           </div>
-        </div>
-      )}
-    </div>
+        </>
+        )}
+      </Modal>
+    </>
   );
 }

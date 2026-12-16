@@ -2,6 +2,8 @@ import React, { useState, useEffect, useCallback } from 'react';
 import AvatarRenderer from './AvatarRenderer';
 import GiftPickerModal from './GiftPickerModal';
 import { api } from '../services/api';
+import SegmentedTabs from './ui/SegmentedTabs';
+import { useConfirm, useToast } from './ui/UIProvider';
 
 export default function GiftWalletTab({ currentProfile, profiles = [], onGiftCelebration }) {
   const [data, setData] = useState({ received: [], sent: [], activeCoupons: [] });
@@ -9,7 +11,8 @@ export default function GiftWalletTab({ currentProfile, profiles = [], onGiftCel
   const [subTab, setSubTab] = useState('coupons'); // coupons | received | sent
   const [showPicker, setShowPicker] = useState(false);
   const [redeemingId, setRedeemingId] = useState(null);
-  const [toast, setToast] = useState('');
+  const toast = useToast();
+  const confirm = useConfirm();
 
   const loadGifts = useCallback(async () => {
     setIsLoading(true);
@@ -28,17 +31,20 @@ export default function GiftWalletTab({ currentProfile, profiles = [], onGiftCel
   }, [loadGifts]);
 
   const handleRedeem = async (gift) => {
-    if (!window.confirm(`ยืนยันกดใช้ "${gift.giftName}" จาก ${gift.fromProfile?.displayName} ใช่ไหมคะ?`)) {
-      return;
-    }
+    const ok = await confirm({
+      icon: gift.giftEmoji || '🎟️',
+      title: `ใช้ "${gift.giftName}" ตอนนี้เลยไหม?`,
+      message: `คูปองจาก ${gift.fromProfile?.displayName || 'คนในบ้าน'} ใช้แล้วจะหมดไป`,
+      confirmText: 'ใช้คูปองเลย',
+    });
+    if (!ok) return;
     setRedeemingId(gift.id);
     try {
       const res = await api.redeemGift(gift.id, currentProfile.id);
-      setToast(res.message || '🎟️ ใช้คูปองเรียบร้อยแล้ว!');
-      setTimeout(() => setToast(''), 4000);
+      toast(res.message || '🎟️ ใช้คูปองเรียบร้อยแล้ว!');
       loadGifts();
     } catch (err) {
-      alert(err.message || 'กดใช้คูปองไม่สำเร็จ');
+      toast(err.message || 'กดใช้คูปองไม่สำเร็จ', { type: 'error' });
     } finally {
       setRedeemingId(null);
     }
@@ -54,7 +60,7 @@ export default function GiftWalletTab({ currentProfile, profiles = [], onGiftCel
   return (
     <div className="space-y-5">
       {/* แบนเนอร์เชิญชวนส่งของขวัญฟรี */}
-      <div className="bg-gradient-to-br from-pink-400 to-rose-500 text-white p-6 rounded-[2.5rem] shadow-lg shadow-pink-200/60">
+      <div className="bg-gradient-to-br from-pink-400 to-rose-500 text-white p-6 rounded-card shadow-lg shadow-pink-200/60">
         <div className="flex items-center justify-between gap-3">
           <div>
             <div className="text-pink-100 text-xs font-bold">🎁 คลังของขวัญ & คูปองความรัก</div>
@@ -75,39 +81,26 @@ export default function GiftWalletTab({ currentProfile, profiles = [], onGiftCel
         </button>
       </div>
 
-      {toast && (
-        <div className="p-3.5 rounded-2xl bg-emerald-100 text-emerald-700 text-sm font-bold text-center">
-          {toast}
-        </div>
-      )}
-
       {/* แท็บย่อย */}
-      <div className="grid grid-cols-3 gap-1.5 bg-white p-1.5 rounded-2xl shadow-sm border border-pink-50">
-        {[
-          { id: 'coupons', label: `🎟️ คูปองรอใช้ (${(data.activeCoupons || []).length})` },
-          { id: 'received', label: `📥 ได้รับ (${(data.received || []).length})` },
-          { id: 'sent', label: `📤 ส่งแล้ว (${(data.sent || []).length})` },
-        ].map((t) => (
-          <button
-            key={t.id}
-            type="button"
-            onClick={() => setSubTab(t.id)}
-            className={`py-2.5 px-1 rounded-xl text-xs font-bold transition-all ${
-              subTab === t.id ? 'bg-pink-500 text-white shadow-sm' : 'text-gray-500 hover:bg-pink-50'
-            }`}
-          >
-            {t.label}
-          </button>
-        ))}
-      </div>
+      <SegmentedTabs
+        tone="pink"
+        ariaLabel="หมวดของขวัญ"
+        value={subTab}
+        onChange={setSubTab}
+        tabs={[
+          { id: 'coupons', icon: '🎟️', label: 'รอใช้', sub: `${(data.activeCoupons || []).length} ใบ` },
+          { id: 'received', icon: '📥', label: 'ได้รับ', sub: `${(data.received || []).length} ชิ้น` },
+          { id: 'sent', icon: '📤', label: 'ส่งแล้ว', sub: `${(data.sent || []).length} ชิ้น` },
+        ]}
+      />
 
       {/* รายการของขวัญ */}
       {isLoading ? (
-        <div className="py-12 text-center bg-white rounded-[2rem] text-pink-400 animate-pulse">
+        <div className="py-12 text-center bg-white rounded-card text-pink-400 animate-pulse">
           กำลังเปิดกล่องของขวัญ... 🎁
         </div>
       ) : listToShow.length === 0 ? (
-        <div className="py-12 text-center bg-white rounded-[2.2rem] border-4 border-dashed border-pink-100 text-gray-400">
+        <div className="py-12 text-center bg-white rounded-card border-4 border-dashed border-pink-100 text-gray-500">
           <div className="text-5xl mb-2 opacity-60">💝</div>
           <p className="font-medium">
             {subTab === 'coupons'
@@ -120,7 +113,7 @@ export default function GiftWalletTab({ currentProfile, profiles = [], onGiftCel
           {listToShow.map((gift) => (
             <div
               key={gift.id}
-              className="bg-white p-4 rounded-[2rem] shadow-sm border-4 border-white flex items-start gap-3.5"
+              className="bg-white p-4 rounded-card shadow-sm border-4 border-white flex items-start gap-3.5"
             >
               <div className="w-16 h-16 rounded-2xl bg-pink-50 flex items-center justify-center text-4xl shrink-0">
                 {gift.giftEmoji}
@@ -132,7 +125,7 @@ export default function GiftWalletTab({ currentProfile, profiles = [], onGiftCel
                     {gift.giftName}
                   </div>
                   <span
-                    className={`text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0 ${
+                    className={`text-xs font-bold px-2 py-0.5 rounded-full shrink-0 ${
                       gift.isCoupon
                         ? gift.status === 'redeemed'
                           ? 'bg-emerald-100 text-emerald-700'
@@ -178,7 +171,7 @@ export default function GiftWalletTab({ currentProfile, profiles = [], onGiftCel
                 )}
 
                 {gift.status === 'redeemed' && gift.redeemedAt && (
-                  <div className="text-[11px] text-emerald-600 font-medium mt-1.5">
+                  <div className="text-xs text-emerald-600 font-medium mt-1.5">
                     ใช้คูปองเมื่อ: {gift.redeemedAt}
                   </div>
                 )}

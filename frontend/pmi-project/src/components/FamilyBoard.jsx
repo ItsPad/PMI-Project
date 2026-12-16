@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import AvatarRenderer from './AvatarRenderer';
 import { api } from '../services/api';
+import { useToast } from './ui/UIProvider';
 import { getAssessmentMeta, REACTION_OPTIONS } from '../utils/pressure';
 
 export default function FamilyBoard({ currentProfile, onGoToLog }) {
@@ -9,7 +10,7 @@ export default function FamilyBoard({ currentProfile, onGoToLog }) {
   const [activeNoteEntryId, setActiveNoteEntryId] = useState(null);
   const [noteText, setNoteText] = useState('');
   const [sendingEntryId, setSendingEntryId] = useState(null);
-  const [toast, setToast] = useState('');
+  const showToast = useToast();
 
   const loadOverview = useCallback(async () => {
     setIsLoading(true);
@@ -27,11 +28,6 @@ export default function FamilyBoard({ currentProfile, onGoToLog }) {
     loadOverview();
   }, [loadOverview]);
 
-  const showToast = (text) => {
-    setToast(text);
-    setTimeout(() => setToast(''), 3000);
-  };
-
   const handleQuickReact = async (entryId, type, message = '') => {
     setSendingEntryId(entryId);
     try {
@@ -45,7 +41,7 @@ export default function FamilyBoard({ currentProfile, onGoToLog }) {
       showToast('💌 ส่งกำลังใจให้คนในบ้านเรียบร้อยแล้ว!');
       loadOverview();
     } catch (err) {
-      showToast(err.message || 'ส่งกำลังใจไม่สำเร็จ ลองใหม่อีกทีน้า');
+      showToast(err.message || 'ส่งกำลังใจไม่สำเร็จ ลองใหม่อีกทีน้า', { type: 'error' });
     } finally {
       setSendingEntryId(null);
     }
@@ -53,7 +49,7 @@ export default function FamilyBoard({ currentProfile, onGoToLog }) {
 
   if (isLoading && !overview) {
     return (
-      <div className="bg-white p-10 rounded-[2.5rem] text-center shadow-sm border-4 border-white">
+      <div className="bg-white p-10 rounded-card text-center shadow-sm border-4 border-white">
         <div className="text-5xl mb-3 animate-bounce">🏡</div>
         <p className="text-emerald-500 font-bold">กำลังเปิดกระดานบ้านเรา...</p>
       </div>
@@ -66,14 +62,8 @@ export default function FamilyBoard({ currentProfile, onGoToLog }) {
 
   return (
     <div className="space-y-6">
-      {toast && (
-        <div className="p-3.5 rounded-2xl bg-pink-100 text-pink-700 font-bold text-center shadow-sm">
-          {toast}
-        </div>
-      )}
-
       {/* การ์ดสรุปวันนี้บ้านเรา */}
-      <div className="bg-gradient-to-br from-emerald-400 to-teal-500 text-white p-6 rounded-[2.5rem] shadow-lg shadow-emerald-200/60 relative overflow-hidden">
+      <div className="bg-gradient-to-br from-emerald-400 to-teal-500 text-white p-6 rounded-card shadow-lg shadow-emerald-200/60 relative overflow-hidden">
         <div className="flex justify-between items-start gap-3">
           <div>
             <div className="text-emerald-100 text-sm font-bold">🏡 กระดานดูแลกันวันนี้</div>
@@ -114,13 +104,13 @@ export default function FamilyBoard({ currentProfile, onGoToLog }) {
           return (
             <div
               key={profile.id}
-              className={`bg-white p-4 rounded-[2rem] border-4 shadow-sm flex flex-col items-center text-center relative transition-all ${
+              className={`bg-white p-4 rounded-card border-4 shadow-sm flex flex-col items-center text-center relative transition-all ${
                 checkedInToday ? 'border-emerald-100' : 'border-white'
               }`}
             >
               {/* Badge สถานะวันนี้ */}
               <span
-                className={`absolute top-3 right-3 text-[11px] font-bold px-2 py-0.5 rounded-full ${
+                className={`absolute top-3 right-3 text-xs font-bold px-2 py-0.5 rounded-full ${
                   checkedInToday
                     ? 'bg-emerald-100 text-emerald-700'
                     : 'bg-gray-100 text-gray-500'
@@ -136,12 +126,12 @@ export default function FamilyBoard({ currentProfile, onGoToLog }) {
               <div className="font-bold text-lg text-gray-800 truncate w-full">
                 {profile.displayName || profile.name}
               </div>
-              <div className="text-xs text-gray-400 truncate w-full mb-2">
+              <div className="text-xs text-gray-500 truncate w-full mb-2">
                 {profile.role || 'สมาชิกครอบครัว'}
               </div>
 
               {streak > 0 && (
-                <div className="text-[11px] font-bold text-amber-600 bg-amber-50 px-2.5 py-0.5 rounded-full mb-2">
+                <div className="text-xs font-bold text-amber-600 bg-amber-50 px-2.5 py-0.5 rounded-full mb-2">
                   🔥 ต่อเนื่อง {streak} วัน
                 </div>
               )}
@@ -152,7 +142,7 @@ export default function FamilyBoard({ currentProfile, onGoToLog }) {
                     {latestEntry.systolic}/{latestEntry.diastolic}
                   </div>
                   <div
-                    className={`inline-block text-[11px] font-bold px-2.5 py-0.5 rounded-full mt-1 ${meta.bgClass} ${meta.textClass}`}
+                    className={`inline-block text-xs font-bold px-2.5 py-0.5 rounded-full mt-1 ${meta.bgClass} ${meta.textClass}`}
                   >
                     {meta.icon} {meta.shortLabel}
                   </div>
@@ -161,7 +151,7 @@ export default function FamilyBoard({ currentProfile, onGoToLog }) {
                   )}
                 </div>
               ) : (
-                <div className="text-xs text-gray-400 mt-auto pt-2">ยังไม่มีประวัติ</div>
+                <div className="text-xs text-gray-500 mt-auto pt-2">ยังไม่มีประวัติ</div>
               )}
             </div>
           );
@@ -175,7 +165,7 @@ export default function FamilyBoard({ currentProfile, onGoToLog }) {
         </h3>
 
         {feed.length === 0 ? (
-          <div className="bg-white p-8 rounded-[2rem] text-center text-gray-400 border-4 border-dashed border-emerald-100">
+          <div className="bg-white p-8 rounded-card text-center text-gray-500 border-4 border-dashed border-emerald-100">
             ยังไม่มีอัปเดตจากครอบครัว มาเริ่มจดคนแรกกันเถอะ! 🌱
           </div>
         ) : (
@@ -186,7 +176,7 @@ export default function FamilyBoard({ currentProfile, onGoToLog }) {
               return (
                 <div
                   key={item.id}
-                  className="bg-white p-5 rounded-[2.2rem] shadow-sm border-4 border-white space-y-3"
+                  className="bg-white p-5 rounded-card shadow-sm border-4 border-white space-y-3"
                 >
                   <div className="flex items-center justify-between gap-3">
                     <div className="flex items-center gap-3 min-w-0">
@@ -195,7 +185,7 @@ export default function FamilyBoard({ currentProfile, onGoToLog }) {
                         <div className="font-bold text-gray-800 text-lg truncate">
                           {item.author?.displayName || item.userId}
                         </div>
-                        <div className="text-xs text-gray-400">{item.date}</div>
+                        <div className="text-xs text-gray-500">{item.date}</div>
                       </div>
                     </div>
                     <div
@@ -209,9 +199,9 @@ export default function FamilyBoard({ currentProfile, onGoToLog }) {
                   <div className="bg-emerald-50/50 p-3.5 rounded-2xl flex flex-wrap items-center justify-between gap-2">
                     <div className="text-2xl font-black text-gray-800">
                       {item.systolic}
-                      <span className="text-gray-300 mx-1 font-light">/</span>
+                      <span className="text-gray-500 mx-1 font-light">/</span>
                       {item.diastolic}{' '}
-                      <span className="text-xs font-medium text-gray-400">mmHg</span>
+                      <span className="text-xs font-medium text-gray-500">mmHg</span>
                     </div>
                     <div className="flex flex-wrap gap-1.5 text-xs font-bold">
                       {item.pulse && (

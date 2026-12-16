@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import AvatarRenderer from './AvatarRenderer';
 import { WeatherShareModal } from './WeatherCard';
 import { api } from '../services/api';
+import { useConfirm } from './ui/UIProvider';
 
 const QUICK_TEMPLATES = [
   {
@@ -48,6 +49,7 @@ const CHANNEL_LIST = [
 ];
 
 export default function AdminPanel({ onClose }) {
+  const confirm = useConfirm();
   const [token, setToken] = useState(() => localStorage.getItem('pmiAdminToken') || '');
   const [pin, setPin] = useState('');
   const [loginError, setLoginError] = useState('');
@@ -217,7 +219,8 @@ export default function AdminPanel({ onClose }) {
   };
 
   const handleDeleteSchedule = async (id) => {
-    if (!window.confirm('ลบตารางแจ้งเตือนนี้ใช่ไหมคะ?')) return;
+    const ok = await confirm({ title: 'ลบตารางแจ้งเตือนนี้ใช่ไหมคะ?', confirmText: 'ลบเลย', tone: 'danger' });
+    if (!ok) return;
     try {
       await api.adminDeleteSchedule(token, id);
       loadAdminData();
@@ -274,7 +277,7 @@ export default function AdminPanel({ onClose }) {
   if (!token) {
     return (
       <div className="min-h-screen bg-polka flex items-center justify-center p-4 font-Kanit">
-        <div className="bg-white p-8 rounded-[2.5rem] shadow-xl border-4 border-white max-w-sm w-full text-center">
+        <div className="bg-white p-8 rounded-card shadow-xl border-4 border-white max-w-sm w-full text-center">
           <div className="text-5xl mb-3">🔐</div>
           <h1 className="text-2xl font-extrabold text-gray-800 mb-1">ระบบหลังบ้านแจ้งเตือน</h1>
           <p className="text-sm text-gray-500 mb-6">
@@ -304,7 +307,7 @@ export default function AdminPanel({ onClose }) {
             </button>
           </form>
 
-          <p className="text-xs text-gray-400 mt-4">
+          <p className="text-xs text-gray-500 mt-4">
             (หากยังไม่ได้ตั้งค่า ADMIN_PIN ใน .env รหัสเริ่มต้นคือ 1234)
           </p>
 
@@ -371,7 +374,7 @@ export default function AdminPanel({ onClose }) {
               >
                 <div className="text-xs font-bold text-gray-700 truncate">{info.label}</div>
                 <div
-                  className={`text-[11px] font-bold mt-1 ${
+                  className={`text-xs font-bold mt-1 ${
                     info.configured ? 'text-emerald-600' : 'text-amber-600'
                   }`}
                 >
@@ -420,7 +423,7 @@ export default function AdminPanel({ onClose }) {
 
         {/* ================= TAB 1: ส่งแจ้งเตือนทันที ================= */}
         {tab === 'send' && (
-          <form onSubmit={handleSendInstant} className="bg-white p-5 sm:p-6 rounded-[2rem] shadow-sm border-4 border-white space-y-5">
+          <form onSubmit={handleSendInstant} className="bg-white p-5 sm:p-6 rounded-card shadow-sm border-4 border-white space-y-5">
             <div>
               <div className="text-sm font-bold text-gray-600 mb-2">✨ เทมเพลตข้อความด่วน</div>
               <div className="flex flex-wrap gap-2">
@@ -496,7 +499,7 @@ export default function AdminPanel({ onClose }) {
                       className={`p-2.5 rounded-2xl border-2 text-xs font-bold transition-all ${
                         checked
                           ? 'bg-emerald-50 border-emerald-400 text-emerald-700'
-                          : 'bg-gray-50 border-gray-100 text-gray-400'
+                          : 'bg-gray-50 border-gray-100 text-gray-500'
                       }`}
                     >
                       {checked ? '✅ ' : '⬜ '} {ch.label}
@@ -544,7 +547,7 @@ export default function AdminPanel({ onClose }) {
         {/* ================= TAB 2: ตั้งเวลาแจ้งเตือนอัตโนมัติ ================= */}
         {tab === 'schedules' && (
           <div className="space-y-5">
-            <form onSubmit={handleCreateSchedule} className="bg-white p-5 rounded-[2rem] shadow-sm border-4 border-white space-y-4">
+            <form onSubmit={handleCreateSchedule} className="bg-white p-5 rounded-card shadow-sm border-4 border-white space-y-4">
               <div className="flex items-center justify-between">
                 <h3 className="font-bold text-gray-800 text-lg">➕ เพิ่มตารางแจ้งเตือนอัตโนมัติ</h3>
                 <button
@@ -643,7 +646,7 @@ export default function AdminPanel({ onClose }) {
                       className={`p-2 rounded-xl border text-xs font-bold ${
                         checked
                           ? 'bg-emerald-50 border-emerald-400 text-emerald-700'
-                          : 'bg-gray-50 border-gray-200 text-gray-400'
+                          : 'bg-gray-50 border-gray-200 text-gray-500'
                       }`}
                     >
                       {checked ? '✅ ' : '⬜ '} {ch.label}
@@ -663,14 +666,14 @@ export default function AdminPanel({ onClose }) {
             {/* รายการตารางเวลาที่มีอยู่ */}
             <div className="space-y-3">
               {schedules.length === 0 ? (
-                <div className="bg-white p-8 rounded-[2rem] text-center text-gray-400">
+                <div className="bg-white p-8 rounded-card text-center text-gray-500">
                   ยังไม่มีตารางแจ้งเตือนอัตโนมัติ สร้างรายการแรกด้านบนได้เลย!
                 </div>
               ) : (
                 schedules.map((s) => (
                   <div
                     key={s.id}
-                    className={`bg-white p-4 rounded-[1.8rem] border-2 shadow-sm ${
+                    className={`bg-white p-4 rounded-card border-2 shadow-sm ${
                       s.enabled ? 'border-emerald-100' : 'border-gray-100 opacity-65'
                     }`}
                   >
@@ -681,7 +684,7 @@ export default function AdminPanel({ onClose }) {
                           <span className="font-bold text-gray-800">{s.name}</span>
                         </div>
                         <div className="text-xs text-gray-500 mt-1">{s.title} — {s.body}</div>
-                        <div className="flex flex-wrap gap-1.5 mt-2 text-[11px] font-bold">
+                        <div className="flex flex-wrap gap-1.5 mt-2 text-xs font-bold">
                           {s.onlyIfNotLoggedToday && (
                             <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-700">
                               🎯 เฉพาะคนยังไม่วัดวันนี้
@@ -734,12 +737,12 @@ export default function AdminPanel({ onClose }) {
         {tab === 'logs' && (
           <div className="space-y-3">
             {logs.length === 0 ? (
-              <div className="bg-white p-8 rounded-[2rem] text-center text-gray-400">
+              <div className="bg-white p-8 rounded-card text-center text-gray-500">
                 ยังไม่มีประวัติการส่งแจ้งเตือน
               </div>
             ) : (
               logs.map((log) => (
-                <div key={log.id} className="bg-white p-4 rounded-[1.8rem] border border-emerald-50 shadow-sm space-y-2">
+                <div key={log.id} className="bg-white p-4 rounded-card border border-emerald-50 shadow-sm space-y-2">
                   <div className="flex justify-between items-start gap-2">
                     <div>
                       <div className="font-bold text-gray-800">{log.title}</div>
@@ -754,7 +757,7 @@ export default function AdminPanel({ onClose }) {
                     </button>
                   </div>
 
-                  <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-gray-50 text-[11px]">
+                  <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-gray-50 text-xs">
                     <div className="flex flex-wrap gap-1.5">
                       {Object.entries(log.deliveryStatus || {}).map(([ch, st]) => {
                         const color =
@@ -771,7 +774,7 @@ export default function AdminPanel({ onClose }) {
                         );
                       })}
                     </div>
-                    <span className="text-gray-400">{log.createdAtFormatted}</span>
+                    <span className="text-gray-500">{log.createdAtFormatted}</span>
                   </div>
                 </div>
               ))
@@ -783,14 +786,14 @@ export default function AdminPanel({ onClose }) {
         {tab === 'users' && (
           <div className="space-y-3.5">
             {users.map((u) => (
-              <div key={u.id} className="bg-white p-4 rounded-[1.8rem] shadow-sm border border-emerald-50 space-y-3">
+              <div key={u.id} className="bg-white p-4 rounded-card shadow-sm border border-emerald-50 space-y-3">
                 <div className="flex items-center justify-between gap-3">
                   <div className="flex items-center gap-3">
                     <AvatarRenderer avatar={u.avatar} size={52} />
                     <div>
                       <div className="font-bold text-gray-800 text-lg">
                         {u.displayName}{' '}
-                        <span className="text-xs text-gray-400 font-normal">({u.id})</span>
+                        <span className="text-xs text-gray-500 font-normal">({u.id})</span>
                       </div>
                       <div className="text-xs text-gray-500">
                         📱 Web Push: {u.pushDeviceCount} เครื่อง

@@ -9,6 +9,8 @@ import {
   ResponsiveContainer,
 } from 'recharts';
 import { api } from '../services/api';
+import Modal, { ModalHeader } from './ui/Modal';
+import { useConfirm, useToast } from './ui/UIProvider';
 import {
   getPressureAssessment,
   getAssessmentMeta,
@@ -24,6 +26,8 @@ export default function DashboardTab({
   onDataChanged,
   onUnlockedItems,
 }) {
+  const confirm = useConfirm();
+  const toast = useToast();
   const [systolic, setSystolic] = useState('');
   const [diastolic, setDiastolic] = useState('');
   const [pulse, setPulse] = useState('');
@@ -111,12 +115,19 @@ export default function DashboardTab({
   };
 
   const handleDelete = async (id) => {
-    if (!window.confirm('ลบรายการนี้ทิ้งใช่ไหมคะ? 🗑️')) return;
+    const ok = await confirm({
+      title: 'ลบรายการนี้ใช่ไหมคะ?',
+      message: 'ลบแล้วจะกู้คืนไม่ได้',
+      confirmText: 'ลบเลย',
+      tone: 'danger',
+    });
+    if (!ok) return;
     try {
       await api.deletePressure(id);
       onDataChanged();
+      toast('ลบรายการแล้ว');
     } catch {
-      alert('ลบข้อมูลไม่สำเร็จค่ะ');
+      toast('ลบข้อมูลไม่สำเร็จค่ะ', { type: 'error' });
     }
   };
 
@@ -130,7 +141,7 @@ export default function DashboardTab({
   return (
     <div className="space-y-6">
       {/* การ์ดสถิติเฉลี่ย + Streak */}
-      <div className="p-6 bg-white border-4 border-white rounded-[2.5rem] text-center shadow-lg shadow-emerald-100/50 relative overflow-hidden">
+      <div className="p-6 bg-white border-4 border-white rounded-card text-center shadow-lg shadow-emerald-100/50 relative overflow-hidden">
         <div className="flex justify-between items-center mb-3">
           <span className="text-xs font-bold px-3 py-1 rounded-full bg-amber-100 text-amber-700">
             🔥 ต่อเนื่อง {stats.streak || 0} วัน
@@ -181,7 +192,7 @@ export default function DashboardTab({
       </div>
 
       {/* ฟอร์มบันทึกความดัน */}
-      <div className="bg-white p-6 sm:p-7 rounded-[2.5rem] shadow-lg shadow-emerald-100/40 border-4 border-white relative">
+      <div className="bg-white p-6 sm:p-7 rounded-card shadow-lg shadow-emerald-100/40 border-4 border-white relative">
         <div className="absolute -top-4 -right-2 text-4xl transform rotate-12 pointer-events-none">
           🪴
         </div>
@@ -202,7 +213,7 @@ export default function DashboardTab({
                 placeholder="120"
                 value={systolic}
                 onChange={(e) => setSystolic(e.target.value)}
-                className="w-full p-4 bg-emerald-50/50 border-2 border-emerald-100 rounded-[1.8rem] focus:border-emerald-400 focus:bg-white focus:outline-none text-center text-4xl font-black text-gray-700 placeholder-emerald-200"
+                className="w-full p-4 bg-emerald-50/50 border-2 border-emerald-100 rounded-card focus:border-emerald-400 focus:bg-white focus:outline-none text-center text-4xl font-black text-gray-700 placeholder-emerald-200"
               />
             </div>
             <div>
@@ -216,7 +227,7 @@ export default function DashboardTab({
                 placeholder="80"
                 value={diastolic}
                 onChange={(e) => setDiastolic(e.target.value)}
-                className="w-full p-4 bg-emerald-50/50 border-2 border-emerald-100 rounded-[1.8rem] focus:border-emerald-400 focus:bg-white focus:outline-none text-center text-4xl font-black text-gray-700 placeholder-emerald-200"
+                className="w-full p-4 bg-emerald-50/50 border-2 border-emerald-100 rounded-card focus:border-emerald-400 focus:bg-white focus:outline-none text-center text-4xl font-black text-gray-700 placeholder-emerald-200"
               />
             </div>
           </div>
@@ -296,7 +307,7 @@ export default function DashboardTab({
           <button
             type="submit"
             disabled={isSubmitting}
-            className="w-full bg-emerald-400 disabled:bg-emerald-200 text-white py-4 rounded-[2rem] hover:bg-emerald-500 active:scale-95 transition-all font-bold text-2xl shadow-lg shadow-emerald-200"
+            className="w-full bg-emerald-400 disabled:bg-emerald-200 text-white py-4 rounded-card hover:bg-emerald-500 active:scale-95 transition-all font-bold text-2xl shadow-lg shadow-emerald-200"
           >
             {isSubmitting ? 'กำลังบันทึกให้จ้า... ⏳' : 'บันทึกเลย! ✨'}
           </button>
@@ -317,7 +328,7 @@ export default function DashboardTab({
 
       {/* กราฟเส้นทางความดัน */}
       {history.length > 0 && (
-        <div className="bg-white p-6 rounded-[2.5rem] shadow-sm border-4 border-white">
+        <div className="bg-white p-6 rounded-card shadow-sm border-4 border-white">
           <h2 className="text-xl font-bold text-gray-700 mb-4 flex items-center gap-2">
             <span className="text-2xl">🎢</span> เส้นทางความดัน
           </h2>
@@ -376,7 +387,7 @@ export default function DashboardTab({
           🗂️ ประวัติที่จดไว้
         </h2>
         {isLoading ? (
-          <div className="text-center py-10 bg-white rounded-[2.2rem] text-emerald-400 animate-pulse">
+          <div className="text-center py-10 bg-white rounded-card text-emerald-400 animate-pulse">
             กำลังเปิดสมุดประวัติ...
           </div>
         ) : history.length > 0 ? (
@@ -386,7 +397,7 @@ export default function DashboardTab({
               return (
                 <li
                   key={item.id}
-                  className="bg-white p-4 rounded-[2rem] shadow-sm border-4 border-white hover:border-emerald-100 transition-colors"
+                  className="bg-white p-4 rounded-card shadow-sm border-4 border-white hover:border-emerald-100 transition-colors"
                 >
                   <div className="flex justify-between items-start gap-3">
                     <div className="flex items-start gap-3.5 min-w-0">
@@ -399,7 +410,7 @@ export default function DashboardTab({
                           <span className={item.systolic > 130 ? 'text-rose-500' : ''}>
                             {item.systolic}
                           </span>
-                          <span className="text-gray-300 font-light">/</span>
+                          <span className="text-gray-500 font-light">/</span>
                           <span className={item.diastolic > 85 ? 'text-rose-500' : ''}>
                             {item.diastolic}
                           </span>
@@ -455,7 +466,7 @@ export default function DashboardTab({
             })}
           </ul>
         ) : (
-          <div className="text-center py-12 bg-white rounded-[2.5rem] border-4 border-dashed border-emerald-100">
+          <div className="text-center py-12 bg-white rounded-card border-4 border-dashed border-emerald-100">
             <div className="text-4xl mb-2 opacity-50">🍃</div>
             <p className="text-emerald-400 font-medium text-lg">สมุดยังว่างอยู่เลย</p>
           </div>
@@ -463,19 +474,19 @@ export default function DashboardTab({
       </div>
 
       {/* Modal สรุปรายงานพบแพทย์ */}
-      {showSummary && (
-        <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-[2rem] max-w-lg w-full max-h-[85vh] overflow-y-auto p-6 shadow-2xl">
-            <div className="flex justify-between items-center mb-4 no-print">
-              <h3 className="text-xl font-bold text-gray-800">🩺 สรุปความดันสำหรับพบแพทย์</h3>
-              <button
-                type="button"
-                onClick={() => setShowSummary(false)}
-                className="w-9 h-9 rounded-full bg-gray-100 hover:bg-rose-100 text-gray-600 font-bold"
-              >
-                ✕
-              </button>
-            </div>
+      <Modal
+        isOpen={showSummary}
+        onClose={() => setShowSummary(false)}
+        labelledBy="doctor-summary-title"
+        panelClassName="p-6"
+      >
+            <ModalHeader
+              id="doctor-summary-title"
+              icon="🩺"
+              title="สรุปความดันสำหรับพบแพทย์"
+              onClose={() => setShowSummary(false)}
+              className="mb-4 no-print"
+            />
 
             <div className="flex gap-2 mb-4 no-print">
               {[7, 30, 60].map((d) => (
@@ -504,7 +515,7 @@ export default function DashboardTab({
             {isSummaryLoading ? (
               <div className="py-10 text-center text-emerald-500 animate-pulse">กำลังจัดทำรายงาน...</div>
             ) : !summaryData || summaryData.count === 0 ? (
-              <div className="py-10 text-center text-gray-400">ไม่มีข้อมูลในช่วง {summaryDays} วันที่ผ่านมา</div>
+              <div className="py-10 text-center text-gray-500">ไม่มีข้อมูลในช่วง {summaryDays} วันที่ผ่านมา</div>
             ) : (
               <div className="space-y-4">
                 <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-100">
@@ -513,25 +524,25 @@ export default function DashboardTab({
                   </div>
                   <div className="grid grid-cols-2 gap-3 mt-3 text-sm">
                     <div className="bg-white p-3 rounded-xl">
-                      <div className="text-gray-400">ค่าเฉลี่ย</div>
+                      <div className="text-gray-500">ค่าเฉลี่ย</div>
                       <div className="text-2xl font-black text-emerald-600">
                         {summaryData.avgSys}/{summaryData.avgDia}
                       </div>
                     </div>
                     <div className="bg-white p-3 rounded-xl">
-                      <div className="text-gray-400">จำนวนครั้งที่วัด</div>
+                      <div className="text-gray-500">จำนวนครั้งที่วัด</div>
                       <div className="text-2xl font-black text-gray-700">
                         {summaryData.count} ครั้ง
                       </div>
                     </div>
                     <div className="bg-white p-3 rounded-xl">
-                      <div className="text-gray-400">ตัวบน ต่ำสุด - สูงสุด</div>
+                      <div className="text-gray-500">ตัวบน ต่ำสุด - สูงสุด</div>
                       <div className="font-bold text-gray-700">
                         {summaryData.minSys} - {summaryData.maxSys} mmHg
                       </div>
                     </div>
                     <div className="bg-white p-3 rounded-xl">
-                      <div className="text-gray-400">ครั้งที่สูงกว่า 140/90</div>
+                      <div className="text-gray-500">ครั้งที่สูงกว่า 140/90</div>
                       <div className="font-bold text-rose-500">{summaryData.highCount} ครั้ง</div>
                     </div>
                   </div>
@@ -553,9 +564,7 @@ export default function DashboardTab({
                 </div>
               </div>
             )}
-          </div>
-        </div>
-      )}
+      </Modal>
     </div>
   );
 }

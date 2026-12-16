@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import AvatarRenderer from '../AvatarRenderer';
+import Modal from '../ui/Modal';
 import {
   HOUSE_CONFIG,
   HOUSE_THEMES,
@@ -47,7 +48,7 @@ export default function FamilyHouseScene({
   };
 
   return (
-    <div className="bg-white rounded-[2.2rem] shadow-md border-4 border-white overflow-hidden">
+    <div className="bg-white rounded-card shadow-md border-4 border-white overflow-hidden">
       {/* ฉากบ้านหลัก (SVG Layered หรือ Custom Artwork สำหรับ Dev) */}
       <div
         className="relative w-full"
@@ -104,11 +105,7 @@ export default function FamilyHouseScene({
 
       {/* สมาชิกในบ้าน: จัดเป็นตาราง 2x2 การ์ดใหญ่ ตัวหนังสือชัด กดง่าย */}
       <div className="p-4 bg-gradient-to-b from-emerald-50/70 to-white">
-        <div className="text-center mb-3">
-          <span className="inline-block bg-emerald-100 text-emerald-800 text-sm font-bold px-4 py-1.5 rounded-full">
-            👨‍👩‍👧‍👦 แตะที่คนในบ้าน เพื่อทักคุยหรือส่งของขวัญ
-          </span>
-        </div>
+        <h2 className="text-lg font-extrabold text-gray-800 mb-3 px-1">คนในบ้าน</h2>
 
         <div className="grid grid-cols-2 gap-3">
           {profiles.map((member) => {
@@ -134,7 +131,7 @@ export default function FamilyHouseScene({
                   {isOnline && (
                     <span
                       className="absolute bottom-0.5 right-0.5 w-4 h-4 bg-emerald-500 border-2 border-white rounded-full"
-                      title="ออนไลน์อยู่"
+                      aria-hidden="true"
                     />
                   )}
                 </div>
@@ -143,7 +140,8 @@ export default function FamilyHouseScene({
                   {member.displayName || member.name}
                 </div>
 
-                <div className="text-xs text-gray-500 truncate w-full min-h-[18px] mt-0.5">
+                {isOnline && !isMe && <span className="sr-only">(ออนไลน์อยู่)</span>}
+                <div className="text-xs text-gray-600 truncate w-full min-h-5 mt-0.5">
                   {member.moodStatus ? `“${member.moodStatus}”` : member.role || 'สมาชิกครอบครัว'}
                 </div>
 
@@ -163,10 +161,14 @@ export default function FamilyHouseScene({
       </div>
 
       {/* Modal ตั้งสถานะสั้นๆ ของตัวเอง (ตัวใหญ่ กดง่าย) */}
-      {editingMood && (
-        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-[2rem] max-w-sm w-full p-6 shadow-2xl space-y-4">
-            <h3 className="text-xl font-extrabold text-gray-800 text-center">
+      <Modal
+        isOpen={editingMood}
+        onClose={() => setEditingMood(false)}
+        size="sm"
+        labelledBy="mood-modal-title"
+        panelClassName="p-6 space-y-4"
+      >
+            <h3 id="mood-modal-title" className="text-xl font-extrabold text-gray-800 text-center">
               💭 ตอนนี้กำลังทำอะไรอยู่จ๊ะ?
             </h3>
             <form onSubmit={handleSaveMood} className="space-y-4">
@@ -194,23 +196,22 @@ export default function FamilyHouseScene({
                 </button>
               </div>
             </form>
-          </div>
-        </div>
-      )}
+      </Modal>
 
       {/* Modal ปุ่มใหญ่เมื่อแตะคนในบ้าน — เข้าใจทันทีว่ากดทำอะไรได้บ้าง */}
-      {selectedMember && (
-        <div
-          onClick={() => setSelectedMember(null)}
-          className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4"
-        >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            className="bg-white rounded-t-[2.2rem] sm:rounded-[2.2rem] max-w-md w-full p-6 shadow-2xl space-y-4"
-          >
+      <Modal
+        isOpen={Boolean(selectedMember)}
+        onClose={() => setSelectedMember(null)}
+        variant="sheet"
+        size="md"
+        labelledBy="member-modal-title"
+        panelClassName="p-6 space-y-4"
+      >
+        {selectedMember && (
+          <>
             <div className="flex flex-col items-center text-center">
               <AvatarRenderer avatar={selectedMember.avatar} size={84} />
-              <h3 className="text-2xl font-extrabold text-gray-800 mt-2">
+              <h3 id="member-modal-title" className="text-2xl font-extrabold text-gray-800 mt-2">
                 {selectedMember.displayName || selectedMember.name}
               </h3>
               {selectedMember.moodStatus && (
@@ -265,9 +266,9 @@ export default function FamilyHouseScene({
                 ปิดหน้าต่างนี้
               </button>
             </div>
-          </div>
-        </div>
-      )}
+          </>
+        )}
+      </Modal>
     </div>
   );
 }

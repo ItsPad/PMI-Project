@@ -2,6 +2,7 @@ import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { api } from '../services/api';
 import { compressImageFile } from '../utils/imageCompressor';
 import { WeatherCard, WeatherShareModal } from './WeatherCard';
+import Modal, { ModalHeader } from './ui/Modal';
 
 const MOOD_EMOJIS = [
   { emoji: '😊', label: 'อารมณ์ดี' },
@@ -163,28 +164,14 @@ export default function CheckInModal({ isOpen, onClose, currentProfile, onChecke
   const canSubmit = hasPhoto && hasText && !isSubmitting;
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 font-Kanit">
-      <div className="bg-white rounded-t-[2.2rem] sm:rounded-[2.2rem] max-w-lg w-full max-h-[92vh] overflow-y-auto p-5 sm:p-6 shadow-2xl">
-        <div className="flex justify-between items-center mb-4">
-          <div>
-            <h3 className="text-xl font-extrabold text-gray-800 flex items-center gap-2">
-              <span>📍</span> เช็คอินบ้านเราวันนี้
-            </h3>
-            <p className="text-xs text-emerald-600 font-medium">
-              ถ่ายรูปหรือเลือกรูป + พิมพ์เล่าให้คนในบ้านฟังกันเถอะ 📷✍️
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={() => {
-              stopCameraStream();
-              onClose();
-            }}
-            className="w-9 h-9 rounded-full bg-gray-100 hover:bg-rose-100 text-gray-600 font-bold"
-          >
-            ✕
-          </button>
-        </div>
+    <Modal isOpen={isOpen} onClose={onClose} variant="sheet" labelledBy="checkin-modal-title">
+        <ModalHeader
+          id="checkin-modal-title"
+          icon="📍"
+          title="เช็คอินบ้านเราวันนี้"
+          subtitle="ถ่ายรูปหรือเลือกรูป แล้วพิมพ์เล่าให้คนในบ้านฟัง"
+          onClose={onClose}
+        />
 
         <form onSubmit={handleSubmit} className="space-y-4">
           {/* Input ซ่อนสำหรับกล้องมือถือ & แกลเลอรี่ */}
@@ -234,7 +221,7 @@ export default function CheckInModal({ isOpen, onClose, currentProfile, onChecke
                   <button
                     type="button"
                     onClick={handleFlipCamera}
-                    className="px-3.5 py-2 rounded-full bg-white/85 text-gray-800 text-xs font-bold shadow"
+                    className="px-3.5 py-2 rounded-full bg-white/85 text-gray-800 text-xs font-bold shadow-sm"
                   >
                     🔄 สลับกล้อง
                   </button>
@@ -249,7 +236,7 @@ export default function CheckInModal({ isOpen, onClose, currentProfile, onChecke
                   <button
                     type="button"
                     onClick={stopCameraStream}
-                    className="px-3.5 py-2 rounded-full bg-rose-500/90 text-white text-xs font-bold shadow"
+                    className="px-3.5 py-2 rounded-full bg-rose-500/90 text-white text-xs font-bold shadow-sm"
                   >
                     ปิดกล้อง
                   </button>
@@ -262,7 +249,7 @@ export default function CheckInModal({ isOpen, onClose, currentProfile, onChecke
                   alt="ตัวอย่างรูปเช็คอิน"
                   className="w-full max-h-64 object-cover"
                 />
-                <span className="absolute top-2.5 left-2.5 px-2.5 py-1 rounded-full bg-emerald-500 text-white text-xs font-bold shadow">
+                <span className="absolute top-2.5 left-2.5 px-2.5 py-1 rounded-full bg-emerald-500 text-white text-xs font-bold shadow-sm">
                   ✅ รูปพร้อมแล้ว
                 </span>
               </div>
@@ -322,7 +309,7 @@ export default function CheckInModal({ isOpen, onClose, currentProfile, onChecke
               placeholder="เช่น วันนี้มาเดินตลาดซื้อผลไม้สดชื่นมากจ้า หรือ กำลังกินข้าวเช้าอยู่!"
               className="w-full p-3.5 bg-emerald-50/40 border-2 border-emerald-100 rounded-2xl text-base text-gray-700 focus:border-emerald-400 focus:bg-white focus:outline-none"
             />
-            <div className="text-right text-[11px] text-gray-400 mt-0.5">
+            <div className="text-right text-xs text-gray-500 mt-0.5">
               {text.trim().length} / 240
             </div>
           </div>
@@ -382,7 +369,6 @@ export default function CheckInModal({ isOpen, onClose, currentProfile, onChecke
             {isSubmitting ? 'กำลังส่งเช็คอิน... ✨' : '📍 ส่งเช็คอินวันนี้เลย!'}
           </button>
         </form>
-      </div>
 
       <WeatherShareModal
         isOpen={showWeatherPicker}
@@ -390,6 +376,6 @@ export default function CheckInModal({ isOpen, onClose, currentProfile, onChecke
         mode="pick"
         onConfirmWeather={(pickedWeather) => setWeather(pickedWeather)}
       />
-    </div>
+    </Modal>
   );
 }

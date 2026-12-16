@@ -120,7 +120,7 @@ export default function ProfileCustomizer({ profile, streak = 0, onProfileUpdate
                   ? 'bg-emerald-50 border-emerald-400 text-emerald-700 shadow-sm'
                   : unlocked
                   ? 'bg-gray-50/70 border-gray-100 text-gray-700 hover:border-emerald-200 hover:bg-white'
-                  : 'bg-gray-100/80 border-dashed border-gray-200 text-gray-400 cursor-not-allowed'
+                  : 'bg-gray-100/80 border-dashed border-gray-200 text-gray-500 cursor-not-allowed'
               }`}
             >
               <div className="flex items-center justify-between gap-1">
@@ -128,7 +128,7 @@ export default function ProfileCustomizer({ profile, streak = 0, onProfileUpdate
                 {!unlocked && <span className="text-xs shrink-0">🔒</span>}
               </div>
               {!unlocked && item.unlockStreak && (
-                <div className="text-[11px] font-medium text-amber-600 mt-1">
+                <div className="text-xs font-medium text-amber-600 mt-1">
                   วัดต่อเนื่อง {item.unlockStreak} วัน
                 </div>
               )}
@@ -142,7 +142,7 @@ export default function ProfileCustomizer({ profile, streak = 0, onProfileUpdate
   return (
     <div className="space-y-5">
       {/* การ์ด Live Preview */}
-      <div className="bg-white p-6 rounded-[2.5rem] shadow-lg shadow-emerald-100/50 border-4 border-white text-center relative overflow-hidden">
+      <div className="bg-white p-6 rounded-card shadow-lg shadow-emerald-100/50 border-4 border-white text-center relative overflow-hidden">
         <div className="flex justify-between items-center mb-3">
           <span className="text-xs font-bold px-3 py-1 rounded-full bg-amber-100 text-amber-700">
             🔥 Streak ปัจจุบัน: {streak} วัน
@@ -174,7 +174,7 @@ export default function ProfileCustomizer({ profile, streak = 0, onProfileUpdate
 
       {/* ฟอร์มแก้ไข Username & คำอธิบาย */}
       <form onSubmit={handleSave} className="space-y-5">
-        <div className="bg-white p-5 rounded-[2.2rem] shadow-sm border-4 border-white space-y-4">
+        <div className="bg-white p-5 rounded-card shadow-sm border-4 border-white space-y-4">
           <h3 className="text-lg font-bold text-gray-700 flex items-center gap-2">
             <span>🏷️</span> ตั้งชื่อเล่น (Username) และข้อความแนะนำตัว
           </h3>
@@ -209,7 +209,7 @@ export default function ProfileCustomizer({ profile, streak = 0, onProfileUpdate
         </div>
 
         {/* ห้องแต่งตัวแบ่งหมวด */}
-        <div className="bg-white p-5 rounded-[2.2rem] shadow-sm border-4 border-white">
+        <div className="bg-white p-5 rounded-card shadow-sm border-4 border-white">
           <h3 className="text-lg font-bold text-gray-700 mb-4 flex items-center gap-2">
             <span>🎨</span> ห้องแต่งตัวอวตาร
           </h3>
@@ -278,7 +278,7 @@ export default function ProfileCustomizer({ profile, streak = 0, onProfileUpdate
         <button
           type="submit"
           disabled={isSaving}
-          className="w-full py-4 bg-emerald-500 hover:bg-emerald-600 disabled:bg-emerald-300 text-white rounded-[2rem] font-bold text-xl shadow-lg shadow-emerald-200 active:scale-95 transition-all"
+          className="w-full py-4 bg-emerald-500 hover:bg-emerald-600 disabled:bg-emerald-300 text-white rounded-card font-bold text-xl shadow-lg shadow-emerald-200 active:scale-95 transition-all"
         >
           {isSaving ? 'กำลังบันทึกชุดใหม่... ✨' : 'บันทึกโปรไฟล์ & ชุดแต่งตัว 💾'}
         </button>

@@ -3,62 +3,51 @@ import ProfileCustomizer from './ProfileCustomizer';
 import DashboardTab from './DashboardTab';
 import FamilyBoard from './FamilyBoard';
 import AvatarRenderer from './AvatarRenderer';
+import SegmentedTabs from './ui/SegmentedTabs';
+import { useConfirm } from './ui/UIProvider';
 
 /**
- * แท็บ "👤 เมนูของฉัน" — รวมเมนูรองไว้เป็นระเบียบด้วย 3 แท็บย่อยขนาดใหญ่:
+ * แท็บ "👤 เมนูของฉัน" — รวมเมนูรองไว้ในแถบเดียว (ไม่ซ้อนแท็บหลายชั้น):
  * 1. 🎨 แต่งตัว & ชื่อเล่น
- * 2. 🩺 สุขภาพ / ความดัน (ฟีเจอร์รอง)
- * 3. ⚙️ ตั้งค่า & สลับคน (แจ้งเตือน / เปลี่ยนโปรไฟล์ / หลังบ้านแอดมิน)
+ * 2. 🩺 จดความดันของฉัน
+ * 3. 📊 ความดันทั้งบ้าน
+ * 4. ⚙️ ตั้งค่า & สลับคน
  */
+const MENU_TABS = [
+  { id: 'customize', icon: '🎨', label: 'แต่งตัว' },
+  { id: 'health', icon: '🩺', label: 'ความดัน' },
+  { id: 'family_bp', icon: '📊', label: 'ทั้งบ้าน' },
+  { id: 'settings', icon: '⚙️', label: 'ตั้งค่า' },
+];
+
 export default function MyMenuTab({
   profile,
   stats,
   history,
   isHealthLoading,
-  unreadCount = 0,
   initialSubTab = 'customize',
   onProfileUpdated,
   onHealthDataChanged,
   onUnlockedItems,
-  onOpenNotifications,
   onSwitchProfile,
   onOpenAdmin,
 }) {
-  const [subTab, setSubTab] = useState(initialSubTab); // customize | health | settings
-  const [healthView, setHealthView] = useState('my'); // my | family_bp
+  const [subTab, setSubTab] = useState(initialSubTab); // customize | health | family_bp | settings
+  const confirm = useConfirm();
+
+  const handleSwitchProfile = async () => {
+    const ok = await confirm({
+      icon: '🔄',
+      title: 'สลับเป็นคนอื่นในบ้าน?',
+      message: 'จะกลับไปหน้าเลือกชื่อ แล้วแตะชื่อคนที่จะใช้ต่อ',
+      confirmText: 'สลับคน',
+    });
+    if (ok) onSwitchProfile?.();
+  };
 
   return (
     <div className="space-y-4">
-      {/* แถบแท็บเมนูย่อย 3 ปุ่มใหญ่ชัดเจน */}
-      <div className="bg-white p-2 rounded-[1.8rem] shadow-sm border-2 border-emerald-100 no-print">
-        <div className="text-center text-xs font-bold text-gray-500 mb-1.5">
-          👇 เลือกเมนูของฉัน
-        </div>
-        <div className="grid grid-cols-3 gap-1.5">
-          {[
-            { id: 'customize', icon: '🎨', label: 'แต่งตัว/ชื่อ' },
-            { id: 'health', icon: '🩺', label: 'จดความดัน' },
-            { id: 'settings', icon: '⚙️', label: 'สลับคน/ตั้งค่า' },
-          ].map((tab) => {
-            const active = subTab === tab.id;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => setSubTab(tab.id)}
-                className={`py-3 px-2 rounded-2xl flex flex-col items-center justify-center transition-all active:scale-95 ${
-                  active
-                    ? 'bg-emerald-500 text-white font-extrabold shadow-sm'
-                    : 'bg-gray-50 text-gray-700 hover:bg-emerald-50 font-bold'
-                }`}
-              >
-                <span className="text-2xl mb-1">{tab.icon}</span>
-                <span className="text-xs sm:text-sm leading-tight">{tab.label}</span>
-              </button>
-            );
-          })}
-        </div>
-      </div>
+      <SegmentedTabs ariaLabel="เมนูของฉัน" tabs={MENU_TABS} value={subTab} onChange={setSubTab} />
 
       {/* 1. แต่งตัวและตั้งชื่อเล่น */}
       {subTab === 'customize' && (
@@ -69,55 +58,26 @@ export default function MyMenuTab({
         />
       )}
 
-      {/* 2. มุมสุขภาพ & จดความดัน (ฟีเจอร์รอง) */}
+      {/* 2. จดความดันของฉัน */}
       {subTab === 'health' && (
-        <div className="space-y-4">
-          <div className="grid grid-cols-2 gap-2 bg-white p-2 rounded-2xl shadow-xs border border-emerald-100 no-print">
-            <button
-              type="button"
-              onClick={() => setHealthView('my')}
-              className={`py-3 rounded-xl text-sm font-extrabold transition-all ${
-                healthView === 'my'
-                  ? 'bg-emerald-100 text-emerald-800 border-2 border-emerald-400'
-                  : 'bg-gray-50 text-gray-600'
-              }`}
-            >
-              📝 จดความดันของฉัน
-            </button>
-            <button
-              type="button"
-              onClick={() => setHealthView('family_bp')}
-              className={`py-3 rounded-xl text-sm font-extrabold transition-all ${
-                healthView === 'family_bp'
-                  ? 'bg-emerald-100 text-emerald-800 border-2 border-emerald-400'
-                  : 'bg-gray-50 text-gray-600'
-              }`}
-            >
-              👨‍👩‍👧‍👦 ดูความดันทั้งบ้าน
-            </button>
-          </div>
-
-          {healthView === 'my' ? (
-            <DashboardTab
-              profile={profile}
-              stats={stats}
-              history={history}
-              isLoading={isHealthLoading}
-              onDataChanged={onHealthDataChanged}
-              onUnlockedItems={onUnlockedItems}
-            />
-          ) : (
-            <FamilyBoard
-              currentProfile={profile}
-              onGoToLog={() => setHealthView('my')}
-            />
-          )}
-        </div>
+        <DashboardTab
+          profile={profile}
+          stats={stats}
+          history={history}
+          isLoading={isHealthLoading}
+          onDataChanged={onHealthDataChanged}
+          onUnlockedItems={onUnlockedItems}
+        />
       )}
 
-      {/* 3. ตั้งค่า & สลับโปรไฟล์ (ปุ่มใหญ่ ชัดเจน ไม่รก Header) */}
+      {/* 3. ความดันทั้งบ้าน */}
+      {subTab === 'family_bp' && (
+        <FamilyBoard currentProfile={profile} onGoToLog={() => setSubTab('health')} />
+      )}
+
+      {/* 4. ตั้งค่า & สลับโปรไฟล์ (ปุ่มใหญ่ ชัดเจน ไม่รก Header) */}
       {subTab === 'settings' && (
-        <div className="bg-white p-6 rounded-[2.2rem] shadow-sm border-4 border-white space-y-4">
+        <div className="bg-white p-6 rounded-card shadow-sm border-4 border-white space-y-4">
           <div className="flex items-center gap-4 pb-4 border-b border-gray-100">
             <AvatarRenderer avatar={profile.avatar} size={72} />
             <div>
@@ -131,25 +91,7 @@ export default function MyMenuTab({
 
           <button
             type="button"
-            onClick={onOpenNotifications}
-            className="w-full p-4 rounded-2xl bg-amber-50 hover:bg-amber-100 border-2 border-amber-200 text-amber-900 font-extrabold text-lg flex items-center justify-between active:scale-98"
-          >
-            <span className="flex items-center gap-3">
-              <span className="text-2xl">🔔</span>
-              <span>เปิดกล่องแจ้งเตือน</span>
-            </span>
-            {unreadCount > 0 ? (
-              <span className="px-3 py-1 rounded-full bg-rose-500 text-white text-sm">
-                ใหม่ {unreadCount}
-              </span>
-            ) : (
-              <span>➜</span>
-            )}
-          </button>
-
-          <button
-            type="button"
-            onClick={onSwitchProfile}
+            onClick={handleSwitchProfile}
             className="w-full p-4 rounded-2xl bg-sky-50 hover:bg-sky-100 border-2 border-sky-200 text-sky-900 font-extrabold text-lg flex items-center justify-between active:scale-98"
           >
             <span className="flex items-center gap-3">

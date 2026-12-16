@@ -1,7 +1,7 @@
 {
-  "name": "สมุดสุขภาพครอบครัว - PMI Project",
-  "short_name": "สมุดสุขภาพ",
-  "description": "สมุดบันทึกความดันและพื้นที่ห่วงใยของครอบครัวศรีนรัตน์",
+  "name": "บ้านของเรา - Family Hub",
+  "short_name": "บ้านของเรา",
+  "description": "พื้นที่พูดคุย ส่งความคิดถึง และดูแลสุขภาพของครอบครัวศรีนรัตน์",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#f8fafc",

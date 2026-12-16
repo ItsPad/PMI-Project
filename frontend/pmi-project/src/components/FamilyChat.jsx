@@ -4,6 +4,8 @@ import GiftPickerModal from './GiftPickerModal';
 import { WeatherCard, WeatherShareModal } from './WeatherCard';
 import { api, resolveMediaUrl } from '../services/api';
 import { compressImageFile } from '../utils/imageCompressor';
+import Modal from './ui/Modal';
+import { useToast } from './ui/UIProvider';
 
 const QUICK_PHRASES = [
   '❤️ คิดถึงนะ',
@@ -23,6 +25,7 @@ export default function FamilyChat({
   onGiftCelebration,
   onOpenAlbum,
 }) {
+  const toast = useToast();
   const [rooms, setRooms] = useState([]);
   const [activeRoomId, setActiveRoomId] = useState(initialRoomId || 'family');
   const [messages, setMessages] = useState([]);
@@ -157,7 +160,7 @@ export default function FamilyChat({
       const compressed = await compressImageFile(file);
       setPendingImage(compressed);
     } catch (err) {
-      alert(err.message || 'ไม่สามารถเลือกรูปนี้ได้');
+      toast(err.message || 'ไม่สามารถเลือกรูปนี้ได้', { type: 'error' });
     } finally {
       if (fileInputRef.current) fileInputRef.current.value = '';
     }
@@ -197,7 +200,7 @@ export default function FamilyChat({
       }
       loadRooms();
     } catch (err) {
-      alert(err.message || 'ส่งข้อความไม่สำเร็จ ลองใหม่อีกทีน้า');
+      toast(err.message || 'ส่งข้อความไม่สำเร็จ ลองใหม่อีกทีน้า', { type: 'error' });
     } finally {
       setIsSending(false);
     }
@@ -221,7 +224,7 @@ export default function FamilyChat({
       }
       loadRooms();
     } catch (err) {
-      alert(err.message || 'ส่งข้อมูลอากาศไม่สำเร็จ');
+      toast(err.message || 'ส่งข้อมูลอากาศไม่สำเร็จ', { type: 'error' });
     } finally {
       setIsSending(false);
     }
@@ -256,14 +259,14 @@ export default function FamilyChat({
         )
       );
     } catch (err) {
-      alert(err.message || 'ไม่สามารถกดใช้คูปองได้');
+      toast(err.message || 'ไม่สามารถกดใช้คูปองได้', { type: 'error' });
     } finally {
       setRedeemingId(null);
     }
   };
 
   return (
-    <div className="flex flex-col h-[calc(100vh-176px)] min-h-[480px] bg-white rounded-[2.2rem] shadow-lg shadow-emerald-100/50 border-4 border-white overflow-hidden">
+    <div className="flex flex-col h-[calc(100dvh-176px)] min-h-[480px] bg-white rounded-card shadow-lg shadow-emerald-100/50 border-4 border-white overflow-hidden">
       {/* 1. แถบแท็บเลือกห้องแชท (ปุ่มใหญ่ แยกสีห้องรวม vs ห้องส่วนตัวชัดเจน) */}
       <div className="p-3 bg-white border-b-2 border-emerald-100 space-y-2">
         <div className="text-xs font-bold text-gray-500 px-1">
@@ -374,7 +377,7 @@ export default function FamilyChat({
                   )}
 
                   {isGift ? (
-                    <div className="p-4 rounded-[1.8rem] bg-gradient-to-br from-pink-50 to-rose-50 border-2 border-pink-300 shadow-sm text-center min-w-[230px]">
+                    <div className="p-4 rounded-card bg-gradient-to-br from-pink-50 to-rose-50 border-2 border-pink-300 shadow-sm text-center min-w-[230px]">
                       <div className="text-5xl mb-1">{msg.giftPayload.giftEmoji}</div>
                       <div className="text-xs font-bold text-pink-600">
                         {msg.giftPayload.isCoupon ? '🎟️ คูปองความรักใช้ได้จริง' : '🎁 ของขวัญจากใจ'}
@@ -421,7 +424,7 @@ export default function FamilyChat({
                         onClick={() =>
                           setActiveReactMenuId(activeReactMenuId === msg.id ? null : msg.id)
                         }
-                        className={`px-4 py-3 rounded-[1.5rem] shadow-xs cursor-pointer transition-all ${
+                        className={`px-4 py-3 rounded-card shadow-xs cursor-pointer transition-all ${
                           isHealthAlert
                             ? 'bg-rose-50 border-2 border-rose-300 text-rose-900'
                             : isMe
@@ -512,7 +515,7 @@ export default function FamilyChat({
                     </div>
                   )}
 
-                  <div className="text-[11px] text-gray-400 px-1">{msg.createdAtFormatted}</div>
+                  <div className="text-xs text-gray-500 px-1">{msg.createdAtFormatted}</div>
                 </div>
               </div>
             );
@@ -656,18 +659,18 @@ export default function FamilyChat({
       </div>
 
       {/* Lightbox ดูรูปเต็มจอ */}
-      {lightboxUrl && (
-        <div
-          onClick={() => setLightboxUrl('')}
-          className="fixed inset-0 z-50 bg-black/85 flex items-center justify-center p-4"
-        >
-          <img
-            src={lightboxUrl}
-            alt="Full view"
-            className="max-w-full max-h-[85vh] rounded-2xl object-contain"
-          />
-        </div>
-      )}
+      <Modal
+        isOpen={Boolean(lightboxUrl)}
+        onClose={() => setLightboxUrl('')}
+        variant="media"
+        ariaLabel="ดูรูปขนาดเต็ม"
+      >
+        <img
+          src={lightboxUrl}
+          alt="รูปขนาดเต็ม"
+          className="max-w-full max-h-[85dvh] rounded-2xl object-contain"
+        />
+      </Modal>
 
       {/* Modal ส่งของขวัญในห้องแชท */}
       <GiftPickerModal

@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { getCurrentCoords } from '../utils/geolocation';
+import Modal, { ModalHeader } from './ui/Modal';
 import {
   fetchWeatherByCoordsSmart,
   fetchWeatherByPlaceSmart,
@@ -147,25 +148,21 @@ export function WeatherShareModal({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 font-Kanit">
-      <div className="bg-white rounded-t-[2.2rem] sm:rounded-[2.2rem] max-w-lg w-full max-h-[90vh] overflow-y-auto p-5 sm:p-6 shadow-2xl space-y-4">
-        <div className="flex justify-between items-center">
-          <div>
-            <h3 className="text-xl font-extrabold text-gray-800 flex items-center gap-2">
-              <span>🌤️</span> ค่าฝุ่น PM2.5 & สภาพอากาศตรงนี้
-            </h3>
-            <p className="text-xs text-emerald-700 font-bold">
-              ส่งให้คนในบ้านรู้ว่าตรงที่คุณอยู่อากาศและฝุ่นเป็นยังไง
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="w-9 h-9 rounded-full bg-gray-100 hover:bg-rose-100 text-gray-600 font-bold"
-          >
-            ✕
-          </button>
-        </div>
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      variant="sheet"
+      labelledBy="weather-modal-title"
+      panelClassName="p-5 sm:p-6 space-y-4"
+    >
+        <ModalHeader
+          id="weather-modal-title"
+          icon="🌤️"
+          title="ค่าฝุ่น PM2.5 & สภาพอากาศตรงนี้"
+          subtitle="ส่งให้คนในบ้านรู้ว่าตรงที่คุณอยู่อากาศและฝุ่นเป็นยังไง"
+          onClose={onClose}
+          className=""
+        />
 
         {/* ปุ่มดึงจาก GPS ปัจจุบัน 1 แตะ */}
         <button
@@ -264,7 +261,6 @@ export function WeatherShareModal({
             </button>
           </div>
         )}
-      </div>
-    </div>
+    </Modal>
   );
 }

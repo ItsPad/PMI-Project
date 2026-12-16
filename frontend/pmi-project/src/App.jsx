@@ -21,7 +21,7 @@ const FALLBACK_PROFILES = [
 
 const BackendLoadingScreen = () => (
   <div className="flex flex-col items-center justify-center min-h-screen bg-emerald-50 text-emerald-900 p-4 font-Kanit bg-polka">
-    <div className="bg-white/90 backdrop-blur-sm p-12 rounded-[3rem] shadow-xl shadow-emerald-200/50 border-4 border-white text-center max-w-sm w-full">
+    <div className="bg-white/90 backdrop-blur-sm p-12 rounded-card shadow-xl shadow-emerald-200/50 border-4 border-white text-center max-w-sm w-full">
       <div className="text-7xl mb-6 animate-bounce">🏡</div>
       <div className="w-16 h-16 border-4 border-emerald-100 border-t-emerald-400 rounded-full animate-spin mx-auto mb-6" />
       <h1 className="text-2xl font-bold mb-2 text-emerald-700">กำลังเปิดประตูบ้าน...</h1>
@@ -35,7 +35,7 @@ const BackendLoadingScreen = () => (
 
 const BackendErrorScreen = ({ onRetry }) => (
   <div className="flex flex-col items-center justify-center min-h-screen bg-rose-50 p-4 font-Kanit">
-    <div className="bg-white p-12 rounded-[3rem] shadow-xl border-4 border-white text-center max-w-sm w-full">
+    <div className="bg-white p-12 rounded-card shadow-xl border-4 border-white text-center max-w-sm w-full">
       <div className="text-7xl mb-4">🥺</div>
       <h1 className="text-3xl font-bold mb-2 text-rose-500">สะดุดนิดหน่อย</h1>
       <p className="text-gray-500 mb-8 font-medium">
@@ -45,7 +45,7 @@ const BackendErrorScreen = ({ onRetry }) => (
       </p>
       <button
         onClick={onRetry}
-        className="w-full py-4 bg-emerald-400 hover:bg-emerald-500 text-white rounded-[2rem] font-bold text-xl shadow-lg shadow-emerald-200 active:scale-95 transition-all"
+        className="w-full py-4 bg-emerald-400 hover:bg-emerald-500 text-white rounded-card font-bold text-xl shadow-lg shadow-emerald-200 active:scale-95 transition-all"
       >
         ลองใหม่อีกครั้ง 🔄
       </button>
@@ -257,8 +257,8 @@ function App() {
 
   return (
     <div className="min-h-screen bg-polka font-Kanit pb-28">
-      {/* Header ด้านบนเรียบง่าย: ชื่อผู้ใช้ + ปุ่มแจ้งเตือนมีข้อความกำกับ + ปุ่มสลับคน */}
-      <header className="bg-white/95 backdrop-blur-md px-4 py-3 shadow-sm sticky top-0 z-20 rounded-b-[1.8rem] border-b-2 border-emerald-100 no-print">
+      {/* Header ด้านบนเรียบง่าย: ชื่อผู้ใช้ + ปุ่มแจ้งเตือน (สลับคนย้ายไปอยู่ในเมนูของฉัน > ตั้งค่า กันแตะพลาด) */}
+      <header className="bg-white/95 backdrop-blur-md px-4 py-3 shadow-sm sticky top-0 z-20 rounded-b-card border-b border-emerald-100 no-print">
         <div className="max-w-xl mx-auto flex justify-between items-center gap-2">
           <button
             type="button"
@@ -272,44 +272,35 @@ function App() {
               className="group-hover:scale-105 transition-transform"
             />
             <div className="min-w-0">
-              <div className="text-xs text-emerald-600 font-bold">🏡 บ้านของเรา</div>
+              <div className="text-xs text-emerald-700 font-bold">บ้านของเรา</div>
               <div className="text-lg font-extrabold text-gray-800 truncate">
                 {loggedInProfile.displayName || loggedInProfile.name}
               </div>
             </div>
           </button>
 
-          <div className="flex items-center gap-2 shrink-0">
-            {/* ปุ่มแจ้งเตือนพร้อมตัวหนังสือกำกับชัดเจน */}
-            <button
+          <button
               type="button"
+              aria-pressed={activeTab === 'notifications'}
+              aria-label={unreadCount > 0 ? `แจ้งเตือน มีใหม่ ${unreadCount} รายการ` : 'แจ้งเตือน'}
               onClick={() => {
                 setActiveTab(activeTab === 'notifications' ? 'home' : 'notifications');
                 fetchUserNotifications(loggedInProfile.id);
               }}
-              className={`relative px-3.5 h-11 rounded-2xl flex items-center gap-1.5 font-extrabold text-sm border-2 transition-all active:scale-95 ${
+              className={`relative shrink-0 px-4 h-12 rounded-2xl flex items-center gap-1.5 font-extrabold text-base border-2 transition-all active:scale-95 ${
                 activeTab === 'notifications'
                   ? 'bg-emerald-500 border-emerald-500 text-white'
                   : 'bg-amber-50 hover:bg-amber-100 border-amber-200 text-amber-900'
               }`}
             >
-              <span className="text-lg">🔔</span>
+              <span className="text-xl" aria-hidden="true">🔔</span>
               <span>แจ้งเตือน</span>
               {unreadCount > 0 && (
-                <span className="min-w-[20px] h-5 px-1.5 bg-rose-500 text-white text-xs font-extrabold rounded-full flex items-center justify-center">
+                <span className="min-w-6 h-6 px-1.5 bg-rose-500 text-white text-xs font-extrabold rounded-full flex items-center justify-center">
                   {unreadCount > 9 ? '9+' : unreadCount}
                 </span>
               )}
             </button>
-
-            <button
-              type="button"
-              onClick={handleLogout}
-              className="px-3 h-11 bg-gray-100 hover:bg-rose-50 text-gray-700 hover:text-rose-600 rounded-2xl flex items-center justify-center transition-colors text-xs sm:text-sm font-bold"
-            >
-              สลับคน
-            </button>
-          </div>
         </div>
       </header>
 
@@ -352,17 +343,12 @@ function App() {
             stats={stats}
             history={history}
             isHealthLoading={isDashboardLoading}
-            unreadCount={unreadCount}
             onProfileUpdated={handleProfileUpdated}
             onHealthDataChanged={() => {
               fetchPersonalHealth(loggedInProfile.id);
               fetchUserNotifications(loggedInProfile.id);
             }}
             onUnlockedItems={handleUnlockedItems}
-            onOpenNotifications={() => {
-              setActiveTab('notifications');
-              fetchUserNotifications(loggedInProfile.id);
-            }}
             onSwitchProfile={handleLogout}
             onOpenAdmin={() => setShowAdmin(true)}
           />
@@ -373,7 +359,7 @@ function App() {
             <button
               type="button"
               onClick={() => setActiveTab('home')}
-              className="px-4 py-2.5 rounded-2xl bg-white border-2 border-emerald-200 text-emerald-700 font-extrabold text-sm shadow-2xs"
+              className="px-5 py-3 rounded-2xl bg-white border-2 border-emerald-200 text-emerald-700 font-extrabold text-base shadow-xs"
             >
               ← กลับไปหน้าบ้าน
             </button>
@@ -400,9 +386,9 @@ function App() {
         onClose={() => setCelebrationGift(null)}
       />
 
-      {/* แถบเมนูหลักด้านล่าง 4 แท็บใหญ่ชัดเจน */}
+      {/* แถบเมนูหลักด้านล่าง 4 แท็บใหญ่ชัดเจน (ตอนเปิดแจ้งเตือนจะไม่มีแท็บไหนถูกเลือก เพราะไม่ได้อยู่หน้าเหล่านั้น) */}
       <BottomNav
-        activeTab={activeTab === 'notifications' ? 'home' : activeTab}
+        activeTab={activeTab}
         onChangeTab={(nextTab) => setActiveTab(nextTab)}
       />
     </div>

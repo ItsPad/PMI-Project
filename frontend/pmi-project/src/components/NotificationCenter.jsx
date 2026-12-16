@@ -93,7 +93,7 @@ export default function NotificationCenter({
   return (
     <div className="space-y-5">
       {/* การ์ดเปิดรับแจ้งเตือนบนมือถือ (Web Push PWA) */}
-      <div className="bg-white p-5 rounded-[2.2rem] shadow-sm border-4 border-white">
+      <div className="bg-white p-5 rounded-card shadow-sm border-4 border-white">
         <div className="flex items-center justify-between gap-3">
           <div>
             <h3 className="font-bold text-gray-800 text-lg flex items-center gap-2">
@@ -143,7 +143,7 @@ export default function NotificationCenter({
 
       {/* รายการแจ้งเตือน */}
       {notifications.length === 0 ? (
-        <div className="bg-white p-10 rounded-[2.5rem] text-center border-4 border-dashed border-emerald-100">
+        <div className="bg-white p-10 rounded-card text-center border-4 border-dashed border-emerald-100">
           <div className="text-5xl mb-2 opacity-60">🕊️</div>
           <p className="text-emerald-500 font-medium">ยังไม่มีแจ้งเตือนใหม่ในตอนนี้จ้า</p>
         </div>
@@ -155,18 +155,18 @@ export default function NotificationCenter({
               <div
                 key={n.id}
                 onClick={() => !n.isRead && handleMarkRead(n.id)}
-                className={`p-4 rounded-[1.8rem] border-2 transition-all cursor-pointer ${
+                className={`p-4 rounded-card border-2 transition-all cursor-pointer ${
                   n.isRead
                     ? 'bg-white border-white opacity-80'
                     : `${style.bg} shadow-sm`
                 }`}
               >
                 <div className="flex justify-between items-start gap-2 mb-1.5">
-                  <span className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full ${style.badge}`}>
+                  <span className={`text-xs font-bold px-2.5 py-0.5 rounded-full ${style.badge}`}>
                     {style.icon} {style.label}
                   </span>
                   <div className="flex items-center gap-2">
-                    <span className="text-[11px] text-gray-400">{n.createdAtFormatted}</span>
+                    <span className="text-xs text-gray-500">{n.createdAtFormatted}</span>
                     {!n.isRead && <span className="w-2.5 h-2.5 rounded-full bg-rose-500" />}
                   </div>
                 </div>

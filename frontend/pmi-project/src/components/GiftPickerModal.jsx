@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import AvatarRenderer from './AvatarRenderer';
 import { api } from '../services/api';
+import Modal, { ModalHeader } from './ui/Modal';
 
 const FALLBACK_GIFTS = [
   { id: 'bouquet', name: 'ช่อดอกไม้แห่งรัก', emoji: '💐', category: 'warm', isCoupon: false },
@@ -87,23 +88,14 @@ export default function GiftPickerModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/45 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 font-Kanit">
-      <div className="bg-white rounded-t-[2.2rem] sm:rounded-[2.2rem] max-w-lg w-full max-h-[90vh] overflow-y-auto p-5 sm:p-6 shadow-2xl">
-        <div className="flex justify-between items-center mb-4">
-          <div>
-            <h3 className="text-xl font-extrabold text-gray-800 flex items-center gap-2">
-              <span>🎁</span> ส่งของขวัญ & คูปองความรัก
-            </h3>
-            <p className="text-xs text-emerald-600 font-bold">ส่งฟรีทุกชิ้น ไม่จำกัดจำนวนครั้ง 💚</p>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="w-9 h-9 rounded-full bg-gray-100 hover:bg-rose-100 text-gray-600 font-bold"
-          >
-            ✕
-          </button>
-        </div>
+    <Modal isOpen={isOpen} onClose={onClose} variant="sheet" labelledBy="gift-picker-title">
+        <ModalHeader
+          id="gift-picker-title"
+          icon="🎁"
+          title="ส่งของขวัญ & คูปองความรัก"
+          subtitle="ส่งฟรีทุกชิ้น ไม่จำกัดจำนวนครั้ง"
+          onClose={onClose}
+        />
 
         <form onSubmit={handleSend} className="space-y-4">
           {/* เลือกผู้รับ */}
@@ -224,7 +216,6 @@ export default function GiftPickerModal({
               : `ส่ง ${selectedGift?.emoji || '🎁'} ${selectedGift?.name || 'ของขวัญ'} เลย!`}
           </button>
         </form>
-      </div>
-    </div>
+    </Modal>
   );
 }
