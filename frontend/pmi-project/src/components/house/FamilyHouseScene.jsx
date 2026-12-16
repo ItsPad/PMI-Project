@@ -1,20 +1,84 @@
-import React, { useState } from 'react';
+import React, { Suspense, lazy, useState } from 'react';
 import AvatarRenderer from '../AvatarRenderer';
-import Modal from '../ui/Modal';
+import Modal, { ModalHeader } from '../ui/Modal';
 import {
+  FESTIVALS,
   HOUSE_CONFIG,
-  HOUSE_THEMES,
+  TIME_OF_DAY_LABELS,
+  WEATHER_KINDS,
   resolveActiveHouseTheme,
+  resolveFlatThemeKey,
 } from './houseTheme';
 import { SkyLayer, HouseStructureLayer, DecorationsLayer } from './HouseLayers';
+import useHouseAtmosphere, { isWebGLAvailable } from './useHouseAtmosphere';
+
+// Three.js โหลดแยกเฉพาะตอนจะแสดงบ้าน 3D (ไม่ถ่วงการเปิดแอปครั้งแรก)
+const LowPolyHouse3D = lazy(() => import('./LowPolyHouse3D'));
+
+const SCENE_HEIGHT = 'h-60 sm:h-72';
+
+/** บ้าน SVG แบบเดิม — ใช้ตอนโหลดบ้าน 3D, เครื่องไม่รองรับ WebGL หรือผู้ใช้เลือกภาพนิ่ง */
+function FlatHouse({ themeKey }) {
+  const theme = resolveActiveHouseTheme(themeKey);
+  return (
+    <div
+      className="relative w-full"
+      style={{ background: `linear-gradient(180deg, ${theme.skyFrom} 0%, ${theme.skyTo} 100%)` }}
+    >
+      {HOUSE_CONFIG.useCustomArtwork ? (
+        <img
+          src={HOUSE_CONFIG.customArtworkUrl}
+          alt={HOUSE_CONFIG.houseSignText}
+          className={`w-full ${SCENE_HEIGHT} object-cover`}
+        />
+      ) : (
+        <svg viewBox="0 0 400 250" className={`w-full ${SCENE_HEIGHT} block`} xmlns="http://www.w3.org/2000/svg">
+          <SkyLayer theme={theme} />
+          <DecorationsLayer theme={theme} decorations={HOUSE_CONFIG.decorations} />
+          <HouseStructureLayer
+            theme={theme}
+            signText={HOUSE_CONFIG.houseSignText}
+            showChimneySmoke={HOUSE_CONFIG.decorations.showChimneySmoke}
+            showFairyLights={HOUSE_CONFIG.decorations.showFairyLights}
+          />
+        </svg>
+      )}
+      {HOUSE_CONFIG.decorations.extraProps?.map((prop, i) => (
+        <div
+          key={i}
+          className={`absolute pointer-events-none ${prop.size || 'text-2xl'}`}
+          style={{ left: prop.x, top: prop.y }}
+        >
+          {prop.emoji}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function OptionButton({ selected, onClick, children }) {
+  return (
+    <button
+      type="button"
+      aria-pressed={selected}
+      onClick={onClick}
+      className={`px-3 py-2.5 rounded-xl text-sm font-bold border-2 text-left transition-colors ${
+        selected
+          ? 'bg-emerald-500 border-emerald-500 text-white'
+          : 'bg-white border-gray-200 text-gray-700 hover:border-emerald-300'
+      }`}
+    >
+      {children}
+    </button>
+  );
+}
 
 /**
- * 🏡 FamilyHouseScene — Modular Composite ของหน้าบ้านครอบครัว
+ * 🏡 FamilyHouseScene — ฉากบ้านครอบครัว + การ์ดสมาชิก
  *
- * Dev สามารถปรับแต่งหน้าตาบ้านได้ง่ายๆ ที่ `src/components/house/houseTheme.js`
- * และแยกชิ้นส่วนวาดฉากไว้ที่ `src/components/house/HouseLayers.jsx`
- *
- * ออกแบบส่วนการ์ดสมาชิกเป็น 2x2 ปุ่มใหญ่ อ่านง่าย และมีหน้าต่างกดทักทายชัดเจนสำหรับผู้สูงอายุ
+ * - บ้าน 3D low-poly ปรับตามช่วงเวลา สภาพอากาศจริง และเทศกาล (lowPolyWorld.js)
+ * - ตั้งค่าตำแหน่งบ้าน / เทศกาล / โหมดฉาก ได้ที่ houseTheme.js
+ * - การ์ดสมาชิก 2x2 ปุ่มใหญ่ อ่านง่ายสำหรับผู้สูงอายุ
  */
 export default function FamilyHouseScene({
   profiles = [],
@@ -25,19 +89,33 @@ export default function FamilyHouseScene({
   onSendPoke,
   onUpdateMood,
 }) {
-  const [selectedThemeKey, setSelectedThemeKey] = useState(HOUSE_CONFIG.defaultTheme);
   const [selectedMember, setSelectedMember] = useState(null);
   const [editingMood, setEditingMood] = useState(false);
   const [moodDraft, setMoodDraft] = useState('');
+  const [showAtmosphere, setShowAtmosphere] = useState(false);
+  const [webglOk, setWebglOk] = useState(() => isWebGLAvailable());
 
-  const theme = resolveActiveHouseTheme(selectedThemeKey);
+  const atmosphere = useHouseAtmosphere();
+  const { timeOfDay, weather, weatherKind, festival, prefs, setPrefs, autoFestival, autoWeatherKind } = atmosphere;
   const currentProfile = profiles.find((p) => p.id === currentUserId);
 
-  const cycleTheme = () => {
-    const order = ['auto', 'cozy', 'sunset', 'night', 'christmas'];
-    const idx = order.indexOf(selectedThemeKey);
-    setSelectedThemeKey(order[(idx + 1) % order.length]);
-  };
+  const use3d = prefs.mode === '3d' && webglOk && !HOUSE_CONFIG.useCustomArtwork;
+  const flatThemeKey = resolveFlatThemeKey({ timeOfDay, festival });
+  const baseWeatherInfo = WEATHER_KINDS[weatherKind] || WEATHER_KINDS.clear;
+  // กลางคืนท้องฟ้าโปร่ง แสดงพระจันทร์แทนพระอาทิตย์
+  const weatherInfo =
+    timeOfDay === 'night' && weatherKind === 'clear' ? { ...baseWeatherInfo, emoji: '🌙' } : baseWeatherInfo;
+  const showTemp = prefs.weather === 'auto' && weather?.temperature !== null && weather?.temperature !== undefined;
+  const festivalInfo = festival ? FESTIVALS[festival] : null;
+
+  const sceneLabel = [
+    `บ้าน ${HOUSE_CONFIG.houseSignText}`,
+    TIME_OF_DAY_LABELS[timeOfDay],
+    `อากาศ${weatherInfo.label}`,
+    festivalInfo ? `แต่งบ้านช่วง${festivalInfo.label}` : '',
+  ]
+    .filter(Boolean)
+    .join(' · ');
 
   const handleSaveMood = async (e) => {
     e.preventDefault();
@@ -49,59 +127,116 @@ export default function FamilyHouseScene({
 
   return (
     <div className="bg-white rounded-card shadow-md border-4 border-white overflow-hidden">
-      {/* ฉากบ้านหลัก (SVG Layered หรือ Custom Artwork สำหรับ Dev) */}
-      <div
-        className="relative w-full"
-        style={{
-          background: `linear-gradient(180deg, ${theme.skyFrom} 0%, ${theme.skyTo} 100%)`,
-        }}
-      >
-        <div className="absolute top-3 left-3 right-3 z-10 flex justify-between items-center pointer-events-none">
+      {/* ฉากบ้านหลัก */}
+      <div className="relative w-full">
+        {use3d ? (
+          <Suspense fallback={<FlatHouse themeKey={flatThemeKey} />}>
+            <LowPolyHouse3D
+              className={`w-full ${SCENE_HEIGHT}`}
+              timeOfDay={timeOfDay}
+              weatherKind={weatherKind}
+              festival={festival}
+              ariaLabel={sceneLabel}
+              onError={() => setWebglOk(false)}
+            />
+          </Suspense>
+        ) : (
+          <FlatHouse themeKey={flatThemeKey} />
+        )}
+
+        <div className="absolute top-3 left-3 right-3 z-10 flex justify-between items-start gap-2 pointer-events-none">
           <span className="pointer-events-auto px-3.5 py-1.5 rounded-full bg-white/90 backdrop-blur-sm text-sm font-extrabold text-emerald-800 shadow-sm">
             🏡 {HOUSE_CONFIG.houseSignText}
           </span>
           <button
             type="button"
-            onClick={cycleTheme}
-            className="pointer-events-auto px-3.5 py-1.5 rounded-full bg-white/90 hover:bg-white backdrop-blur-sm text-xs sm:text-sm font-bold text-gray-700 shadow-sm active:scale-95 transition-all"
+            onClick={() => setShowAtmosphere(true)}
+            aria-label={`บรรยากาศบ้าน: ${weatherInfo.label} แตะเพื่อเปลี่ยน`}
+            className="pointer-events-auto shrink-0 px-3.5 py-1.5 rounded-full bg-white/90 hover:bg-white backdrop-blur-sm text-sm font-bold text-gray-800 shadow-sm active:scale-95 transition-all"
           >
-            {selectedThemeKey === 'auto' ? '🌈 บรรยากาศอัตโนมัติ' : HOUSE_THEMES[selectedThemeKey]?.label}
+            <span aria-hidden="true">{weatherInfo.emoji}</span> {weatherInfo.label}
+            {showTemp && ` ${weather.temperature}°`}
           </button>
         </div>
 
-        {HOUSE_CONFIG.useCustomArtwork ? (
-          <img
-            src={HOUSE_CONFIG.customArtworkUrl}
-            alt={HOUSE_CONFIG.houseSignText}
-            className="w-full h-52 sm:h-60 object-cover"
-          />
-        ) : (
-          <svg
-            viewBox="0 0 400 250"
-            className="w-full h-52 sm:h-60 block"
-            xmlns="http://www.w3.org/2000/svg"
-          >
-            <SkyLayer theme={theme} />
-            <DecorationsLayer theme={theme} decorations={HOUSE_CONFIG.decorations} />
-            <HouseStructureLayer
-              theme={theme}
-              signText={HOUSE_CONFIG.houseSignText}
-              showChimneySmoke={HOUSE_CONFIG.decorations.showChimneySmoke}
-              showFairyLights={HOUSE_CONFIG.decorations.showFairyLights}
-            />
-          </svg>
+        {festivalInfo && (
+          <div className="absolute bottom-3 left-3 z-10 px-3.5 py-1.5 rounded-full bg-white/90 backdrop-blur-sm text-sm font-extrabold text-rose-700 shadow-sm pointer-events-none">
+            {festivalInfo.greeting}
+          </div>
+        )}
+      </div>
+
+      {/* หน้าต่างเลือกบรรยากาศบ้าน */}
+      <Modal
+        isOpen={showAtmosphere}
+        onClose={() => setShowAtmosphere(false)}
+        variant="sheet"
+        labelledBy="atmosphere-title"
+        panelClassName="p-5 sm:p-6 space-y-5"
+      >
+        <ModalHeader
+          id="atmosphere-title"
+          icon="🌈"
+          title="บรรยากาศบ้าน"
+          subtitle="บ้านจะเปลี่ยนตามอากาศจริงและเทศกาลให้เอง หรือเลือกดูแบบอื่นได้"
+          onClose={() => setShowAtmosphere(false)}
+          className=""
+        />
+
+        <section className="space-y-2">
+          <h4 className="text-base font-extrabold text-gray-800">สภาพอากาศ</h4>
+          <OptionButton selected={prefs.weather === 'auto'} onClick={() => setPrefs({ weather: 'auto' })}>
+            ✨ ตามอากาศจริงที่{HOUSE_CONFIG.location?.name || 'บ้าน'}
+            {weather && ` (ตอนนี้ ${WEATHER_KINDS[autoWeatherKind]?.label}${weather.temperature != null ? ` ${weather.temperature}°` : ''})`}
+          </OptionButton>
+          <div className="grid grid-cols-3 gap-2">
+            {Object.entries(WEATHER_KINDS).map(([id, w]) => (
+              <OptionButton key={id} selected={prefs.weather === id} onClick={() => setPrefs({ weather: id })}>
+                {w.emoji} {w.label}
+              </OptionButton>
+            ))}
+          </div>
+        </section>
+
+        <section className="space-y-2">
+          <h4 className="text-base font-extrabold text-gray-800">เทศกาล</h4>
+          <div className="grid grid-cols-2 gap-2">
+            <OptionButton selected={prefs.festival === 'auto'} onClick={() => setPrefs({ festival: 'auto' })}>
+              ✨ ตามวันที่{autoFestival ? ` (${FESTIVALS[autoFestival].label})` : ''}
+            </OptionButton>
+            <OptionButton selected={prefs.festival === 'none'} onClick={() => setPrefs({ festival: 'none' })}>
+              🏠 ไม่แต่งบ้าน
+            </OptionButton>
+            {Object.entries(FESTIVALS).map(([id, f]) => (
+              <OptionButton key={id} selected={prefs.festival === id} onClick={() => setPrefs({ festival: id })}>
+                {f.label}
+              </OptionButton>
+            ))}
+          </div>
+        </section>
+
+        {webglOk && !HOUSE_CONFIG.useCustomArtwork && (
+          <section className="space-y-2">
+            <h4 className="text-base font-extrabold text-gray-800">รูปแบบบ้าน</h4>
+            <div className="grid grid-cols-2 gap-2">
+              <OptionButton selected={prefs.mode === '3d'} onClick={() => setPrefs({ mode: '3d' })}>
+                🏡 บ้าน 3 มิติ (เคลื่อนไหว)
+              </OptionButton>
+              <OptionButton selected={prefs.mode === 'flat'} onClick={() => setPrefs({ mode: 'flat' })}>
+                🖼️ ภาพนิ่ง (ประหยัดแบต)
+              </OptionButton>
+            </div>
+          </section>
         )}
 
-        {HOUSE_CONFIG.decorations.extraProps?.map((prop, i) => (
-          <div
-            key={i}
-            className={`absolute pointer-events-none ${prop.size || 'text-2xl'}`}
-            style={{ left: prop.x, top: prop.y }}
-          >
-            {prop.emoji}
-          </div>
-        ))}
-      </div>
+        <button
+          type="button"
+          onClick={() => setShowAtmosphere(false)}
+          className="w-full py-3.5 rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-white font-extrabold text-base"
+        >
+          เสร็จแล้ว
+        </button>
+      </Modal>
 
       {/* สมาชิกในบ้าน: จัดเป็นตาราง 2x2 การ์ดใหญ่ ตัวหนังสือชัด กดง่าย */}
       <div className="p-4 bg-gradient-to-b from-emerald-50/70 to-white">
@@ -152,7 +287,7 @@ export default function FamilyHouseScene({
                       : 'bg-emerald-50 text-emerald-700 border border-emerald-200'
                   }`}
                 >
-                  {isMe ? '✏️ ตั้งข้อความฉัน' : '👆 กดทักทาย'}
+                  {isMe ? '✏️ ตั้งสถานะ' : '👆 กดทักทาย'}
                 </div>
               </button>
             );
