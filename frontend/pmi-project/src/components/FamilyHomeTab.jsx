@@ -3,8 +3,7 @@ import FamilyHouseScene from './house/FamilyHouseScene';
 import AvatarRenderer from './AvatarRenderer';
 import GiftPickerModal from './GiftPickerModal';
 import CheckInModal from './CheckInModal';
-import { WeatherCard } from './WeatherCard';
-import Modal from './ui/Modal';
+import Modal, { ModalHeader } from './ui/Modal';
 import { useConfirm, useToast } from './ui/UIProvider';
 import { api, resolveMediaUrl } from '../services/api';
 
@@ -15,21 +14,32 @@ const CHECKIN_REACTIONS = [
   { emoji: '😂', label: 'ขำจัง' },
 ];
 
-const PREVIEW_COUNT = 3;
+const EVENT_EMOJIS = ['🎂', '🍽️', '🚗', '🩺', '🎉'];
+const PREVIEW_COUNT = 2;
 
-/** การ์ดหัวข้อมาตรฐานของหน้าบ้าน */
-function SectionCard({ icon, title, action, children }) {
+/** การ์ดหัวข้อมาตรฐานของหน้าบ้าน — พื้นขาว ขอบบาง หัวข้อ + ปุ่มรองด้านขวา */
+function SectionCard({ title, action, children }) {
   return (
-    <section className="bg-white p-5 rounded-card shadow-sm space-y-4">
-      <div className="flex items-center justify-between gap-3">
-        <h2 className="text-lg font-extrabold text-gray-800 flex items-center gap-2">
-          <span aria-hidden="true">{icon}</span>
-          <span>{title}</span>
-        </h2>
+    <section className="bg-white p-5 rounded-card border border-gray-100 shadow-xs space-y-4">
+      <div className="flex items-center justify-between gap-3 min-h-10">
+        <h2 className="text-xl font-extrabold text-gray-800">{title}</h2>
         {action}
       </div>
       {children}
     </section>
+  );
+}
+
+/** ปุ่มรองสีเขียวแบบตัวหนังสือ (ใช้มุมขวาของการ์ด) */
+function TextButton({ children, ...props }) {
+  return (
+    <button
+      type="button"
+      className="px-3 py-2 -mr-2 rounded-xl text-base font-bold text-emerald-700 hover:bg-emerald-50"
+      {...props}
+    >
+      {children}
+    </button>
   );
 }
 
@@ -41,9 +51,15 @@ function ShowMoreButton({ expanded, total, onToggle }) {
       onClick={onToggle}
       className="w-full py-3 rounded-2xl bg-gray-50 hover:bg-gray-100 text-gray-700 text-base font-bold"
     >
-      {expanded ? 'ย่อกลับ ▲' : `ดูทั้งหมด ${total} รายการ ▼`}
+      {expanded ? 'ย่อกลับ' : `ดูทั้งหมด ${total} รายการ`}
     </button>
   );
+}
+
+function daysLeftLabel(daysLeft) {
+  if (daysLeft === 0) return 'วันนี้!';
+  if (daysLeft > 0) return `อีก ${daysLeft} วัน`;
+  return 'ผ่านแล้ว';
 }
 
 export default function FamilyHomeTab({
@@ -66,7 +82,7 @@ export default function FamilyHomeTab({
 
   const [albumPreview, setAlbumPreview] = useState([]);
   const [events, setEvents] = useState([]);
-  const [showAddEvent, setShowAddEvent] = useState(false);
+  const [showEventManager, setShowEventManager] = useState(false);
   const [evTitle, setEvTitle] = useState('');
   const [evDate, setEvDate] = useState('');
   const [evEmoji, setEvEmoji] = useState('🎂');
@@ -161,7 +177,6 @@ export default function FamilyHomeTab({
       });
       setEvTitle('');
       setEvDate('');
-      setShowAddEvent(false);
       toast('📅 เพิ่มวันสำคัญของบ้านแล้ว!');
       loadHomeWidgets();
     } catch (err) {
@@ -209,185 +224,109 @@ export default function FamilyHomeTab({
   const answers = promptData?.answers || [];
   const visibleAnswers = showAllAnswers ? answers : answers.slice(0, PREVIEW_COUNT);
   const hasAnsweredToday = answers.some((a) => a.userId === currentProfile.id);
-  const soonEvent = events.find((ev) => ev.daysLeft >= 0 && ev.daysLeft <= 3);
+  const upcomingEvents = events.filter((ev) => ev.daysLeft >= 0).slice(0, 3);
 
   return (
     <div className="space-y-4">
-      {/* 🎉 แจ้งวันสำคัญที่ใกล้มาถึง (ภายใน 3 วัน) */}
-      {soonEvent && (
-        <div className="p-4 rounded-2xl bg-rose-50 border border-rose-200 flex items-center gap-3">
-          <span className="text-3xl" aria-hidden="true">
-            {soonEvent.emoji}
-          </span>
-          <div className="min-w-0">
-            <div className="text-base font-extrabold text-rose-800 truncate">{soonEvent.title}</div>
-            <div className="text-sm text-rose-700 font-medium">
-              {soonEvent.daysLeft === 0 ? 'วันนี้เลย! 🎉' : `อีก ${soonEvent.daysLeft} วัน`}
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* 🏡 1. ฉากบ้านครอบครัว + การ์ดสมาชิก */}
+      {/* 1. บ้าน + คนในบ้าน (แตะรูปเพื่อทักทาย, ✓ = เช็คอินแล้ว) */}
       <FamilyHouseScene
         profiles={profiles}
         currentUserId={currentProfile.id}
         onlineUserIds={onlineUserIds}
+        checkedInUserIds={checkedInIds}
         onStartDm={handleStartDm}
         onOpenGift={(member) => setGiftTarget(member)}
         onSendPoke={handleSendPoke}
         onUpdateMood={handleUpdateMood}
       />
 
-      {/* 📸 2. ปุ่มเช็คอินวันนี้ — สีเหลืองคือ "สิ่งที่ต้องทำวันนี้" ทั้งแอป; เช็คอินแล้วจะลดความเด่นลง */}
-      {hasCheckedInToday ? (
-        <button
-          type="button"
-          onClick={() => setShowCheckInModal(true)}
-          className="w-full p-4 bg-white rounded-card shadow-sm border-2 border-emerald-200 flex items-center justify-between gap-3 active:scale-98 transition-transform"
-        >
-          <span className="flex items-center gap-3 text-left">
-            <span className="text-3xl" aria-hidden="true">
-              ✅
-            </span>
-            <span>
-              <span className="block text-lg font-extrabold text-emerald-800">เช็คอินวันนี้แล้ว</span>
-              <span className="block text-sm text-gray-600">อยากเล่าเพิ่ม แตะเพื่อเพิ่มรูปได้อีก</span>
-            </span>
-          </span>
-          <span className="text-emerald-700 font-bold text-base shrink-0">+ เพิ่มรูป</span>
-        </button>
-      ) : (
-        <button
-          type="button"
-          onClick={() => setShowCheckInModal(true)}
-          className="w-full p-5 bg-amber-400 hover:bg-amber-300 text-amber-950 rounded-card shadow-md shadow-amber-200 flex items-center justify-between gap-3 active:scale-98 transition-all"
-        >
-          <span className="flex items-center gap-3.5 text-left">
-            <span
-              className="text-4xl bg-white/50 w-14 h-14 rounded-2xl flex items-center justify-center shrink-0"
-              aria-hidden="true"
-            >
-              📸
-            </span>
-            <span>
-              <span className="block text-xl font-extrabold leading-snug">เช็คอินวันนี้</span>
-              <span className="block text-sm font-medium">ถ่ายรูป + เล่าสั้นๆ ให้คนในบ้านดู</span>
-            </span>
-          </span>
-          <span className="bg-white text-amber-900 px-4 py-2.5 rounded-xl font-extrabold text-base shrink-0">
-            เริ่มเลย
-          </span>
-        </button>
-      )}
-
-      {/* 📍 3. เช็คอินของคนในบ้านวันนี้ */}
+      {/* 2. เช็คอินวันนี้ — สิ่งที่ต้องทำวันนี้ (ปุ่มเหลืองมีแค่ปุ่มเดียวในหน้า) */}
       <SectionCard
-        icon="📍"
-        title="เช็คอินวันนี้"
+        title={`เช็คอินวันนี้ · ${checkinData.checkedInCount}/${checkinData.totalMembers}`}
         action={
-          <span className="text-sm font-bold text-emerald-800 bg-emerald-50 px-3 py-1 rounded-full">
-            {checkinData.checkedInCount}/{checkinData.totalMembers} คน
-          </span>
+          hasCheckedInToday && <TextButton onClick={() => setShowCheckInModal(true)}>+ เพิ่มรูป</TextButton>
         }
       >
-        {/* ใครเช็คอินแล้วบ้าง — รูปอวตารพร้อมเครื่องหมาย */}
-        <ul className="flex justify-around gap-2" aria-label="สถานะเช็คอินของแต่ละคน">
-          {profiles.map((m) => {
-            const done = checkedInIds.includes(m.id);
-            return (
-              <li key={m.id} className="flex flex-col items-center gap-1 min-w-0">
-                <div className={`relative ${done ? '' : 'opacity-45 grayscale'}`}>
-                  <AvatarRenderer avatar={m.avatar} size={48} />
-                  {done && (
-                    <span
-                      className="absolute -bottom-1 -right-1 w-6 h-6 rounded-full bg-emerald-500 text-white text-xs flex items-center justify-center border-2 border-white"
-                      aria-hidden="true"
-                    >
-                      ✓
-                    </span>
-                  )}
-                </div>
-                <span className={`text-xs font-bold truncate max-w-[5rem] ${done ? 'text-gray-800' : 'text-gray-500'}`}>
-                  {m.displayName || m.name}
-                </span>
-                <span className="sr-only">{done ? 'เช็คอินแล้ว' : 'ยังไม่เช็คอิน'}</span>
-              </li>
-            );
-          })}
-        </ul>
+        {!hasCheckedInToday && (
+          <button
+            type="button"
+            onClick={() => setShowCheckInModal(true)}
+            className="w-full p-4 bg-amber-400 hover:bg-amber-300 text-amber-950 rounded-2xl flex items-center gap-3.5 text-left active:scale-98 transition-all"
+          >
+            <span className="text-4xl" aria-hidden="true">
+              📸
+            </span>
+            <span className="flex-1">
+              <span className="block text-xl font-extrabold leading-snug">เช็คอินของฉัน</span>
+              <span className="block text-sm font-medium">ถ่ายรูป + เล่าสั้นๆ ให้คนในบ้านดู</span>
+            </span>
+            <span className="text-2xl font-extrabold" aria-hidden="true">
+              ›
+            </span>
+          </button>
+        )}
 
         {checkins.length === 0 ? (
-          <p className="text-base text-gray-600 text-center py-3">
-            วันนี้ยังไม่มีใครเช็คอิน เป็นคนแรกของบ้านเลยไหม?
-          </p>
+          <p className="text-base text-gray-600 text-center py-2">วันนี้ยังไม่มีใครเช็คอิน</p>
         ) : (
-          <div className="space-y-4">
+          <div className="space-y-5">
             {visibleCheckins.map((item) => (
-              <article key={item.id} className="rounded-2xl border border-gray-200 overflow-hidden">
-                <div className="p-3.5 flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-3 min-w-0">
-                    <AvatarRenderer avatar={item.author?.avatar} size={44} />
-                    <div className="min-w-0">
-                      <div className="font-extrabold text-gray-800 text-base truncate">
-                        {item.author?.displayName || item.userId}
-                      </div>
-                      <div className="text-xs text-gray-500">{item.createdAtFormatted}</div>
+              <article key={item.id} className="space-y-3">
+                <div className="flex items-center gap-3">
+                  <AvatarRenderer avatar={item.author?.avatar} size={44} />
+                  <div className="min-w-0 flex-1">
+                    <div className="font-extrabold text-gray-800 text-base truncate">
+                      {item.author?.displayName || item.userId}{' '}
+                      <span aria-hidden="true">{item.moodEmoji}</span>
                     </div>
+                    <div className="text-sm text-gray-500">{item.createdAtFormatted}</div>
                   </div>
-                  <span className="text-3xl shrink-0" aria-hidden="true">
-                    {item.moodEmoji}
-                  </span>
                 </div>
 
                 {item.imageUrl && (
                   <button
                     type="button"
                     onClick={() => setLightboxUrl(resolveMediaUrl(item.imageUrl))}
-                    className="block w-full cursor-zoom-in"
+                    className="block w-full cursor-zoom-in rounded-2xl overflow-hidden"
                     aria-label="ดูรูปขนาดเต็ม"
                   >
                     <img
                       src={resolveMediaUrl(item.imageUrl)}
                       alt={item.text}
                       loading="lazy"
-                      className="w-full max-h-80 object-cover bg-gray-100"
+                      className="w-full max-h-72 object-cover bg-gray-100"
                     />
                   </button>
                 )}
 
-                <div className="p-4 space-y-3">
-                  <p className="text-base sm:text-lg text-gray-800 leading-relaxed">“{item.text}”</p>
-                  {item.weather && <WeatherCard weather={item.weather} compact />}
-                  <div className="grid grid-cols-4 gap-1.5">
-                    {CHECKIN_REACTIONS.map(({ emoji, label }) => {
-                      const count = (item.reactions || []).filter((r) => r.emoji === emoji).length;
-                      const reactedByMe = (item.reactions || []).some(
-                        (r) => r.emoji === emoji && r.userId === currentProfile.id
-                      );
-                      return (
-                        <button
-                          key={emoji}
-                          type="button"
-                          aria-pressed={reactedByMe}
-                          onClick={() => handleReactCheckin(item.id, emoji)}
-                          className={`py-2 rounded-xl border-2 flex flex-col items-center justify-center transition-all active:scale-95 ${
-                            reactedByMe
-                              ? 'bg-pink-50 border-pink-400 text-pink-800'
-                              : 'bg-white border-gray-200 text-gray-700 hover:bg-pink-50'
-                          }`}
-                        >
-                          <span className="text-xl leading-none" aria-hidden="true">
-                            {emoji}
-                          </span>
-                          <span className="text-xs font-bold mt-1">
-                            {label}
-                            {count > 0 && ` ${count}`}
-                          </span>
-                        </button>
-                      );
-                    })}
-                  </div>
+                <p className="text-lg text-gray-800 leading-relaxed">{item.text}</p>
+
+                <div className="flex flex-wrap gap-2">
+                  {CHECKIN_REACTIONS.map(({ emoji, label }) => {
+                    const count = (item.reactions || []).filter((r) => r.emoji === emoji).length;
+                    const reactedByMe = (item.reactions || []).some(
+                      (r) => r.emoji === emoji && r.userId === currentProfile.id
+                    );
+                    return (
+                      <button
+                        key={emoji}
+                        type="button"
+                        aria-pressed={reactedByMe}
+                        aria-label={`${label}${count > 0 ? ` ${count} คน` : ''}`}
+                        onClick={() => handleReactCheckin(item.id, emoji)}
+                        className={`h-11 min-w-14 px-3 rounded-full border-2 flex items-center justify-center gap-1.5 text-base font-bold transition-all active:scale-95 ${
+                          reactedByMe
+                            ? 'bg-pink-50 border-pink-300 text-pink-800'
+                            : 'bg-white border-gray-200 text-gray-700 hover:bg-gray-50'
+                        }`}
+                      >
+                        <span className="text-xl leading-none" aria-hidden="true">
+                          {emoji}
+                        </span>
+                        {count > 0 && <span>{count}</span>}
+                      </button>
+                    );
+                  })}
                 </div>
               </article>
             ))}
@@ -400,211 +339,113 @@ export default function FamilyHomeTab({
         )}
       </SectionCard>
 
-      {/* 💭 4. คำถามชวนคุยวันนี้ */}
+      {/* 3. คำถามชวนคุยวันนี้ */}
       <SectionCard
-        icon="💭"
         title="ชวนคุยวันนี้"
-        action={<span className="text-sm font-bold text-gray-600">{answers.length} คำตอบ</span>}
+        action={
+          hasAnsweredToday &&
+          !isEditingAnswer && (
+            <TextButton
+              onClick={() => {
+                setAnswerText(answers.find((a) => a.userId === currentProfile.id)?.text || '');
+                setIsEditingAnswer(true);
+              }}
+            >
+              แก้คำตอบ
+            </TextButton>
+          )
+        }
       >
-        <p className="p-4 rounded-2xl bg-amber-50 text-lg sm:text-xl font-extrabold text-gray-800 leading-snug">
+        <p className="text-xl font-bold text-gray-800 leading-snug">
           {promptData?.question || 'วันนี้มีเรื่องอะไรที่ทำให้ยิ้มได้บ้าง? 😊'}
         </p>
 
-        {hasAnsweredToday && !isEditingAnswer && (
-          <button
-            type="button"
-            onClick={() => {
-              setAnswerText(answers.find((a) => a.userId === currentProfile.id)?.text || '');
-              setIsEditingAnswer(true);
-            }}
-            className="text-base font-bold text-emerald-700 underline underline-offset-4"
-          >
-            ✏️ แก้คำตอบของฉัน
-          </button>
-        )}
-
         {(!hasAnsweredToday || isEditingAnswer) && (
-          <form onSubmit={handleAnswerPrompt} className="space-y-3">
+          <form onSubmit={handleAnswerPrompt} className="flex gap-2">
             <label htmlFor="daily-answer" className="sr-only">
               คำตอบของคุณ
             </label>
-            <textarea
+            <input
               id="daily-answer"
-              rows={2}
+              type="text"
               maxLength={200}
               value={answerText}
               onChange={(e) => setAnswerText(e.target.value)}
-              placeholder="พิมพ์คำตอบของคุณตรงนี้..."
-              className="w-full p-4 bg-white border-2 border-gray-200 rounded-2xl text-base text-gray-800 focus:outline-none focus:border-emerald-500"
+              placeholder="พิมพ์คำตอบ..."
+              className="flex-1 min-w-0 px-4 h-13 bg-gray-50 border-2 border-gray-200 rounded-2xl text-base text-gray-800 focus:outline-none focus:border-emerald-500 focus:bg-white"
             />
             <button
               type="submit"
               disabled={isAnswering || !answerText.trim()}
-              className="w-full py-3.5 bg-emerald-500 hover:bg-emerald-600 disabled:bg-gray-200 disabled:text-gray-500 text-white rounded-2xl text-base font-extrabold"
+              className="px-5 h-13 bg-emerald-600 hover:bg-emerald-700 disabled:bg-gray-200 disabled:text-gray-500 text-white rounded-2xl text-base font-extrabold shrink-0"
             >
-              {isAnswering ? 'กำลังส่งคำตอบ...' : 'ส่งคำตอบ'}
+              {isAnswering ? 'กำลังส่ง...' : 'ส่ง'}
             </button>
           </form>
         )}
 
-        {answers.length > 0 ? (
-          <div className="space-y-2.5">
-            {visibleAnswers.map((ans) => (
-              <div key={ans.userId} className="flex items-start gap-3 bg-gray-50 p-3.5 rounded-2xl">
-                <AvatarRenderer avatar={ans.author?.avatar} size={42} />
-                <div className="min-w-0 flex-1">
-                  <div className="text-sm font-extrabold text-gray-800">
-                    {ans.author?.displayName || ans.userId}{' '}
-                    <span className="text-xs font-normal text-gray-500">• {ans.createdAt}</span>
+        {answers.length > 0 && (
+          <div className="space-y-3">
+            <ul className="divide-y divide-gray-100">
+              {visibleAnswers.map((ans) => (
+                <li key={ans.userId} className="flex items-start gap-3 py-3 first:pt-0">
+                  <AvatarRenderer avatar={ans.author?.avatar} size={40} />
+                  <div className="min-w-0 flex-1">
+                    <div className="text-sm font-bold text-gray-600">{ans.author?.displayName || ans.userId}</div>
+                    <div className="text-base text-gray-800">{ans.text}</div>
                   </div>
-                  <div className="text-base text-gray-700 mt-1">{ans.text}</div>
-                </div>
-              </div>
-            ))}
+                </li>
+              ))}
+            </ul>
             <ShowMoreButton
               expanded={showAllAnswers}
               total={answers.length}
               onToggle={() => setShowAllAnswers((v) => !v)}
             />
           </div>
-        ) : (
-          <p className="text-base text-gray-600 text-center py-2">ยังไม่มีใครตอบ มาตอบเป็นคนแรกกันเลย!</p>
         )}
       </SectionCard>
 
-      {/* 📅 5. วันเกิด & วันนัดหมาย */}
+      {/* 4. วันสำคัญที่กำลังจะมาถึง (เพิ่ม/ลบ อยู่ในหน้าต่าง "จัดการ") */}
       <SectionCard
-        icon="📅"
-        title="วันสำคัญของบ้าน"
-        action={
-          <button
-            type="button"
-            aria-expanded={showAddEvent}
-            onClick={() => setShowAddEvent((prev) => !prev)}
-            className="px-4 py-2.5 rounded-xl bg-sky-100 hover:bg-sky-200 text-sky-900 text-sm font-bold"
-          >
-            {showAddEvent ? 'ปิด' : '+ เพิ่มวัน'}
-          </button>
-        }
+        title="วันสำคัญ"
+        action={<TextButton onClick={() => setShowEventManager(true)}>{events.length ? 'จัดการ' : '+ เพิ่ม'}</TextButton>}
       >
-        {showAddEvent && (
-          <form onSubmit={handleCreateEvent} className="p-4 bg-sky-50 rounded-2xl space-y-3">
-            <div className="flex gap-2">
-              <select
-                aria-label="ไอคอน"
-                value={evEmoji}
-                onChange={(e) => setEvEmoji(e.target.value)}
-                className="px-3 py-2.5 bg-white border border-sky-200 rounded-xl text-xl"
-              >
-                <option value="🎂">🎂</option>
-                <option value="🍽️">🍽️</option>
-                <option value="🚗">🚗</option>
-                <option value="🩺">🩺</option>
-                <option value="🎉">🎉</option>
-              </select>
-              <input
-                type="text"
-                aria-label="ชื่อวันสำคัญ"
-                maxLength={80}
-                value={evTitle}
-                onChange={(e) => setEvTitle(e.target.value)}
-                placeholder="เช่น วันเกิดคุณแม่"
-                className="flex-1 min-w-0 px-3.5 py-2.5 bg-white border border-sky-200 rounded-xl text-base"
-              />
-            </div>
-            <div className="flex flex-wrap items-center gap-2.5">
-              <input
-                type="date"
-                aria-label="วันที่"
-                value={evDate}
-                onChange={(e) => setEvDate(e.target.value)}
-                className="flex-1 px-3.5 py-2.5 bg-white border border-sky-200 rounded-xl text-base"
-              />
-              <label className="flex items-center gap-2 text-base font-bold text-gray-700">
-                <input
-                  type="checkbox"
-                  checked={evYearly}
-                  onChange={(e) => setEvYearly(e.target.checked)}
-                  className="w-5 h-5 accent-sky-500"
-                />
-                วนทุกปี
-              </label>
-              <button
-                type="submit"
-                disabled={!evTitle.trim() || !evDate}
-                className="px-5 py-2.5 bg-sky-600 disabled:bg-gray-200 disabled:text-gray-500 text-white rounded-xl text-base font-bold"
-              >
-                บันทึก
-              </button>
-            </div>
-          </form>
-        )}
-
-        {events.length === 0 ? (
-          <p className="text-base text-gray-600 text-center py-2">
-            ยังไม่มีวันสำคัญ กด “+ เพิ่มวัน” เพื่อบันทึกวันเกิดหรือวันนัดได้เลย
-          </p>
+        {upcomingEvents.length === 0 ? (
+          <p className="text-base text-gray-600">ยังไม่มีวันสำคัญเร็วๆ นี้</p>
         ) : (
-          <ul className="space-y-2.5">
-            {events.slice(0, 6).map((ev) => (
-              <li key={ev.id} className="flex items-center justify-between p-3.5 rounded-2xl bg-gray-50">
-                <div className="flex items-center gap-3 min-w-0">
-                  <span className="text-3xl" aria-hidden="true">
-                    {ev.emoji}
-                  </span>
-                  <div className="min-w-0">
-                    <div className="font-bold text-gray-800 text-base truncate">{ev.title}</div>
-                    <div className="text-xs text-gray-500">{ev.eventDate}</div>
-                  </div>
+          <ul className="space-y-3">
+            {upcomingEvents.map((ev) => (
+              <li key={ev.id} className="flex items-center gap-3">
+                <span className="text-3xl" aria-hidden="true">
+                  {ev.emoji}
+                </span>
+                <div className="min-w-0 flex-1">
+                  <div className="font-bold text-gray-800 text-base truncate">{ev.title}</div>
+                  <div className="text-sm text-gray-500">{ev.eventDate}</div>
                 </div>
-                <div className="flex items-center gap-1.5 shrink-0">
-                  <span
-                    className={`text-sm font-extrabold px-3 py-1 rounded-full ${
-                      ev.daysLeft === 0
-                        ? 'bg-rose-100 text-rose-700'
-                        : ev.daysLeft > 0
-                        ? 'bg-emerald-100 text-emerald-800'
-                        : 'bg-gray-200 text-gray-600'
-                    }`}
-                  >
-                    {ev.daysLeft === 0 ? 'วันนี้!' : ev.daysLeft > 0 ? `อีก ${ev.daysLeft} วัน` : 'ผ่านแล้ว'}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => handleDeleteEvent(ev)}
-                    aria-label={`ลบ ${ev.title}`}
-                    className="w-10 h-10 rounded-full text-gray-500 hover:bg-rose-50 hover:text-rose-600 font-bold"
-                  >
-                    ✕
-                  </button>
-                </div>
+                <span
+                  className={`text-sm font-extrabold px-3 py-1 rounded-full shrink-0 ${
+                    ev.daysLeft === 0 ? 'bg-rose-100 text-rose-700' : 'bg-gray-100 text-gray-700'
+                  }`}
+                >
+                  {daysLeftLabel(ev.daysLeft)}
+                </span>
               </li>
             ))}
           </ul>
         )}
       </SectionCard>
 
-      {/* 📸 6. อัลบั้มรูปครอบครัว */}
-      <SectionCard
-        icon="🖼️"
-        title="อัลบั้มบ้านเรา"
-        action={
-          <button
-            type="button"
-            onClick={onOpenAlbum}
-            className="px-4 py-2.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-sm font-bold"
-          >
-            ดูทั้งหมด
-          </button>
-        }
-      >
+      {/* 5. อัลบั้มรูปครอบครัว */}
+      <SectionCard title="อัลบั้มบ้านเรา" action={<TextButton onClick={onOpenAlbum}>ดูทั้งหมด</TextButton>}>
         {albumPreview.length === 0 ? (
           <button
             type="button"
             onClick={onOpenAlbum}
-            className="w-full py-7 rounded-2xl border-2 border-dashed border-emerald-200 text-base text-emerald-700 font-bold hover:bg-emerald-50 transition-colors"
+            className="w-full py-6 rounded-2xl border-2 border-dashed border-gray-200 text-base text-gray-600 font-bold hover:bg-gray-50 transition-colors"
           >
-            📷 แตะเพื่อเปิดอัลบั้มและเพิ่มรูปครอบครัว
+            + เพิ่มรูปครอบครัว
           </button>
         ) : (
           <div className="grid grid-cols-4 gap-2">
@@ -626,6 +467,102 @@ export default function FamilyHomeTab({
           </div>
         )}
       </SectionCard>
+
+      {/* หน้าต่างจัดการวันสำคัญ: เพิ่ม + ลบ */}
+      <Modal
+        isOpen={showEventManager}
+        onClose={() => setShowEventManager(false)}
+        variant="sheet"
+        labelledBy="event-manager-title"
+        panelClassName="p-5 sm:p-6 space-y-5"
+      >
+        <ModalHeader
+          id="event-manager-title"
+          icon="📅"
+          title="วันสำคัญของบ้าน"
+          subtitle="วันเกิด วันนัดหมอ หรือนัดกินข้าว"
+          onClose={() => setShowEventManager(false)}
+          className=""
+        />
+
+        <form onSubmit={handleCreateEvent} className="p-4 bg-gray-50 rounded-2xl space-y-3">
+          <div className="flex gap-2" role="radiogroup" aria-label="ไอคอน">
+            {EVENT_EMOJIS.map((emo) => (
+              <button
+                key={emo}
+                type="button"
+                role="radio"
+                aria-checked={evEmoji === emo}
+                onClick={() => setEvEmoji(emo)}
+                className={`w-12 h-12 rounded-xl text-2xl border-2 ${
+                  evEmoji === emo ? 'bg-white border-emerald-500' : 'border-transparent'
+                }`}
+              >
+                {emo}
+              </button>
+            ))}
+          </div>
+          <input
+            type="text"
+            aria-label="ชื่อวันสำคัญ"
+            maxLength={80}
+            value={evTitle}
+            onChange={(e) => setEvTitle(e.target.value)}
+            placeholder="เช่น วันเกิดคุณแม่"
+            className="w-full px-4 h-12 bg-white border-2 border-gray-200 rounded-xl text-base focus:outline-none focus:border-emerald-500"
+          />
+          <div className="flex items-center gap-3">
+            <input
+              type="date"
+              aria-label="วันที่"
+              value={evDate}
+              onChange={(e) => setEvDate(e.target.value)}
+              className="flex-1 min-w-0 px-3 h-12 bg-white border-2 border-gray-200 rounded-xl text-base"
+            />
+            <label className="flex items-center gap-2 text-base font-bold text-gray-700 shrink-0">
+              <input
+                type="checkbox"
+                checked={evYearly}
+                onChange={(e) => setEvYearly(e.target.checked)}
+                className="w-5 h-5 accent-emerald-600"
+              />
+              ทุกปี
+            </label>
+          </div>
+          <button
+            type="submit"
+            disabled={!evTitle.trim() || !evDate}
+            className="w-full h-12 bg-emerald-600 hover:bg-emerald-700 disabled:bg-gray-200 disabled:text-gray-500 text-white rounded-xl text-base font-extrabold"
+          >
+            บันทึกวันสำคัญ
+          </button>
+        </form>
+
+        {events.length > 0 && (
+          <ul className="divide-y divide-gray-100">
+            {events.map((ev) => (
+              <li key={ev.id} className="flex items-center gap-3 py-2.5">
+                <span className="text-2xl" aria-hidden="true">
+                  {ev.emoji}
+                </span>
+                <div className="min-w-0 flex-1">
+                  <div className="font-bold text-gray-800 text-base truncate">{ev.title}</div>
+                  <div className="text-sm text-gray-500">
+                    {ev.eventDate} · {daysLeftLabel(ev.daysLeft)}
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => handleDeleteEvent(ev)}
+                  className="px-3 h-10 rounded-xl text-base font-bold text-rose-600 hover:bg-rose-50 shrink-0"
+                >
+                  ลบ
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Modal>
 
       {/* Modal ส่งของขวัญด่วนจากหน้าบ้าน */}
       <GiftPickerModal

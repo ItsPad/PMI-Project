@@ -53,6 +53,14 @@ const BackendErrorScreen = ({ onRetry }) => (
   </div>
 );
 
+function greetingForNow() {
+  const h = new Date().getHours();
+  if (h >= 5 && h < 12) return 'สวัสดีตอนเช้า ☀️';
+  if (h >= 12 && h < 17) return 'สวัสดีตอนบ่าย';
+  if (h >= 17 && h < 21) return 'สวัสดีตอนเย็น';
+  return 'ราตรีสวัสดิ์ 🌙';
+}
+
 function App() {
   const [backendStatus, setBackendStatus] = useState('checking');
   const [profiles, setProfiles] = useState(FALLBACK_PROFILES);
@@ -256,56 +264,49 @@ function App() {
   }
 
   return (
-    <div className="min-h-screen bg-polka font-Kanit pb-28">
-      {/* Header ด้านบนเรียบง่าย: ชื่อผู้ใช้ + ปุ่มแจ้งเตือน (สลับคนย้ายไปอยู่ในเมนูของฉัน > ตั้งค่า กันแตะพลาด) */}
-      <header className="bg-white/95 backdrop-blur-md px-4 py-3 shadow-sm sticky top-0 z-20 rounded-b-card border-b border-emerald-100 no-print">
-        <div className="max-w-xl mx-auto flex justify-between items-center gap-2">
+    <div className="min-h-screen bg-gray-50 font-Kanit pb-28">
+      {/* Header: คำทักทาย + ชื่อ + กระดิ่งแจ้งเตือน (สลับคนอยู่ในเมนูของฉัน > ตั้งค่า) */}
+      <header className="bg-white/95 backdrop-blur-md sticky top-0 z-20 border-b border-gray-100 no-print">
+        <div className="max-w-xl mx-auto px-4 h-18 flex justify-between items-center gap-3">
           <button
             type="button"
             onClick={() => setActiveTab('home')}
-            className="flex items-center gap-2.5 text-left group min-w-0"
+            className="flex items-center gap-3 text-left min-w-0"
             title="กลับหน้าบ้าน"
           >
-            <AvatarRenderer
-              avatar={loggedInProfile.avatar}
-              size={48}
-              className="group-hover:scale-105 transition-transform"
-            />
+            <AvatarRenderer avatar={loggedInProfile.avatar} size={44} />
             <div className="min-w-0">
-              <div className="text-xs text-emerald-700 font-bold">บ้านของเรา</div>
-              <div className="text-lg font-extrabold text-gray-800 truncate">
+              <div className="text-sm text-gray-500">{greetingForNow()}</div>
+              <div className="text-xl font-extrabold text-gray-800 truncate leading-tight">
                 {loggedInProfile.displayName || loggedInProfile.name}
               </div>
             </div>
           </button>
 
           <button
-              type="button"
-              aria-pressed={activeTab === 'notifications'}
-              aria-label={unreadCount > 0 ? `แจ้งเตือน มีใหม่ ${unreadCount} รายการ` : 'แจ้งเตือน'}
-              onClick={() => {
-                setActiveTab(activeTab === 'notifications' ? 'home' : 'notifications');
-                fetchUserNotifications(loggedInProfile.id);
-              }}
-              className={`relative shrink-0 px-4 h-12 rounded-2xl flex items-center gap-1.5 font-extrabold text-base border-2 transition-all active:scale-95 ${
-                activeTab === 'notifications'
-                  ? 'bg-emerald-500 border-emerald-500 text-white'
-                  : 'bg-amber-50 hover:bg-amber-100 border-amber-200 text-amber-900'
-              }`}
-            >
-              <span className="text-xl" aria-hidden="true">🔔</span>
-              <span>แจ้งเตือน</span>
-              {unreadCount > 0 && (
-                <span className="min-w-6 h-6 px-1.5 bg-rose-500 text-white text-xs font-extrabold rounded-full flex items-center justify-center">
-                  {unreadCount > 9 ? '9+' : unreadCount}
-                </span>
-              )}
-            </button>
+            type="button"
+            aria-pressed={activeTab === 'notifications'}
+            aria-label={unreadCount > 0 ? `แจ้งเตือน มีใหม่ ${unreadCount} รายการ` : 'แจ้งเตือน'}
+            onClick={() => {
+              setActiveTab(activeTab === 'notifications' ? 'home' : 'notifications');
+              fetchUserNotifications(loggedInProfile.id);
+            }}
+            className={`relative shrink-0 w-12 h-12 rounded-full flex items-center justify-center text-2xl transition-all active:scale-95 ${
+              activeTab === 'notifications' ? 'bg-emerald-100' : 'bg-gray-100 hover:bg-gray-200'
+            }`}
+          >
+            <span aria-hidden="true">🔔</span>
+            {unreadCount > 0 && (
+              <span className="absolute -top-1 -right-1 min-w-6 h-6 px-1.5 bg-rose-500 text-white text-xs font-extrabold rounded-full flex items-center justify-center border-2 border-white">
+                {unreadCount > 9 ? '9+' : unreadCount}
+              </span>
+            )}
+          </button>
         </div>
       </header>
 
       {/* เนื้อหาหลักตามแท็บ */}
-      <main className="max-w-xl mx-auto p-3.5 sm:p-4 mt-1">
+      <main className="max-w-xl mx-auto px-3.5 py-4 sm:px-4">
         {activeTab === 'home' && (
           <FamilyHomeTab
             currentProfile={loggedInProfile}
@@ -359,9 +360,9 @@ function App() {
             <button
               type="button"
               onClick={() => setActiveTab('home')}
-              className="px-5 py-3 rounded-2xl bg-white border-2 border-emerald-200 text-emerald-700 font-extrabold text-base shadow-xs"
+              className="px-4 py-2.5 -ml-1 rounded-2xl text-emerald-700 hover:bg-emerald-50 font-extrabold text-base"
             >
-              ← กลับไปหน้าบ้าน
+              ‹ กลับหน้าบ้าน
             </button>
             <NotificationCenter
               profile={loggedInProfile}
@@ -386,7 +387,7 @@ function App() {
         onClose={() => setCelebrationGift(null)}
       />
 
-      {/* แถบเมนูหลักด้านล่าง 4 แท็บใหญ่ชัดเจน (ตอนเปิดแจ้งเตือนจะไม่มีแท็บไหนถูกเลือก เพราะไม่ได้อยู่หน้าเหล่านั้น) */}
+      {/* แถบเมนูหลักด้านล่าง 4 แท็บ (ตอนเปิดแจ้งเตือนจะไม่มีแท็บไหนถูกเลือก) */}
       <BottomNav
         activeTab={activeTab}
         onChangeTab={(nextTab) => setActiveTab(nextTab)}

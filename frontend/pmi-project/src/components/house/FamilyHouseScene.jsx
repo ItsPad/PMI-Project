@@ -78,7 +78,7 @@ function OptionButton({ selected, onClick, children }) {
  *
  * - บ้าน 3D low-poly ปรับตามช่วงเวลา สภาพอากาศจริง และเทศกาล (lowPolyWorld.js)
  * - ตั้งค่าตำแหน่งบ้าน / เทศกาล / โหมดฉาก ได้ที่ houseTheme.js
- * - การ์ดสมาชิก 2x2 ปุ่มใหญ่ อ่านง่ายสำหรับผู้สูงอายุ
+ * - แถวรูปคนในบ้าน (✓ = เช็คอินวันนี้แล้ว) แตะเพื่อแชท/ส่งของขวัญ/ส่งคิดถึง
  */
 export default function FamilyHouseScene({
   profiles = [],
@@ -88,6 +88,7 @@ export default function FamilyHouseScene({
   onOpenGift,
   onSendPoke,
   onUpdateMood,
+  checkedInUserIds = [],
 }) {
   const [selectedMember, setSelectedMember] = useState(null);
   const [editingMood, setEditingMood] = useState(false);
@@ -126,7 +127,7 @@ export default function FamilyHouseScene({
   };
 
   return (
-    <div className="bg-white rounded-card shadow-md border-4 border-white overflow-hidden">
+    <div className="bg-white rounded-card border border-gray-100 shadow-xs overflow-hidden">
       {/* ฉากบ้านหลัก */}
       <div className="relative w-full">
         {use3d ? (
@@ -144,26 +145,16 @@ export default function FamilyHouseScene({
           <FlatHouse themeKey={flatThemeKey} />
         )}
 
-        <div className="absolute top-3 left-3 right-3 z-10 flex justify-between items-start gap-2 pointer-events-none">
-          <span className="pointer-events-auto px-3.5 py-1.5 rounded-full bg-white/90 backdrop-blur-sm text-sm font-extrabold text-emerald-800 shadow-sm">
-            🏡 {HOUSE_CONFIG.houseSignText}
-          </span>
-          <button
-            type="button"
-            onClick={() => setShowAtmosphere(true)}
-            aria-label={`บรรยากาศบ้าน: ${weatherInfo.label} แตะเพื่อเปลี่ยน`}
-            className="pointer-events-auto shrink-0 px-3.5 py-1.5 rounded-full bg-white/90 hover:bg-white backdrop-blur-sm text-sm font-bold text-gray-800 shadow-sm active:scale-95 transition-all"
-          >
-            <span aria-hidden="true">{weatherInfo.emoji}</span> {weatherInfo.label}
-            {showTemp && ` ${weather.temperature}°`}
-          </button>
-        </div>
-
-        {festivalInfo && (
-          <div className="absolute bottom-3 left-3 z-10 px-3.5 py-1.5 rounded-full bg-white/90 backdrop-blur-sm text-sm font-extrabold text-rose-700 shadow-sm pointer-events-none">
-            {festivalInfo.greeting}
-          </div>
-        )}
+        {/* ปุ่มเดียวบนฉาก: สภาพอากาศ (แตะเพื่อเปลี่ยนบรรยากาศบ้าน) */}
+        <button
+          type="button"
+          onClick={() => setShowAtmosphere(true)}
+          aria-label={`บรรยากาศบ้าน: ${weatherInfo.label}${festivalInfo ? ` ช่วง${festivalInfo.label}` : ''} แตะเพื่อเปลี่ยน`}
+          className="absolute top-3 right-3 z-10 px-3.5 py-1.5 rounded-full bg-white/90 hover:bg-white backdrop-blur-sm text-base font-bold text-gray-800 shadow-sm active:scale-95 transition-all"
+        >
+          <span aria-hidden="true">{weatherInfo.emoji}</span>
+          {showTemp ? ` ${weather.temperature}°` : ` ${weatherInfo.label}`}
+        </button>
       </div>
 
       {/* หน้าต่างเลือกบรรยากาศบ้าน */}
@@ -238,18 +229,15 @@ export default function FamilyHouseScene({
         </button>
       </Modal>
 
-      {/* สมาชิกในบ้าน: จัดเป็นตาราง 2x2 การ์ดใหญ่ ตัวหนังสือชัด กดง่าย */}
-      <div className="p-4 bg-gradient-to-b from-emerald-50/70 to-white">
-        <h2 className="text-lg font-extrabold text-gray-800 mb-3 px-1">คนในบ้าน</h2>
-
-        <div className="grid grid-cols-2 gap-3">
-          {profiles.map((member) => {
-            const isMe = member.id === currentUserId;
-            const isOnline = onlineUserIds.includes(member.id) || isMe;
-
-            return (
+      {/* คนในบ้าน: แถวรูปเดียว แตะเพื่อทักทาย / ✓ = เช็คอินวันนี้แล้ว */}
+      <ul className="flex justify-around gap-1 px-2 pt-4 pb-3" aria-label="คนในบ้าน แตะเพื่อทักทาย">
+        {profiles.map((member) => {
+          const isMe = member.id === currentUserId;
+          const checkedIn = checkedInUserIds.includes(member.id);
+          const name = isMe ? 'ฉัน' : member.displayName || member.name;
+          return (
+            <li key={member.id} className="min-w-0 flex-1 max-w-24">
               <button
-                key={member.id}
                 type="button"
                 onClick={() => {
                   if (isMe) {
@@ -259,41 +247,26 @@ export default function FamilyHouseScene({
                     setSelectedMember(member);
                   }
                 }}
-                className="flex flex-col items-center p-3.5 rounded-2xl bg-white border-2 border-emerald-100 hover:border-emerald-400 shadow-xs transition-all active:scale-95 text-center"
+                aria-label={`${member.displayName || member.name}${isMe ? ' (ฉัน) แตะเพื่อตั้งสถานะ' : ''}${checkedIn ? ' เช็คอินวันนี้แล้ว' : ''}`}
+                className="w-full flex flex-col items-center gap-1 p-1.5 rounded-2xl hover:bg-gray-50 active:scale-95 transition-transform"
               >
-                <div className="relative mb-1.5">
-                  <AvatarRenderer avatar={member.avatar} size={64} />
-                  {isOnline && (
+                <span className="relative">
+                  <AvatarRenderer avatar={member.avatar} size={60} />
+                  {checkedIn && (
                     <span
-                      className="absolute bottom-0.5 right-0.5 w-4 h-4 bg-emerald-500 border-2 border-white rounded-full"
+                      className="absolute -bottom-0.5 -right-0.5 w-6 h-6 rounded-full bg-emerald-500 text-white text-xs font-bold flex items-center justify-center border-2 border-white"
                       aria-hidden="true"
-                    />
+                    >
+                      ✓
+                    </span>
                   )}
-                </div>
-
-                <div className="text-base sm:text-lg font-extrabold text-gray-800 truncate w-full">
-                  {member.displayName || member.name}
-                </div>
-
-                {isOnline && !isMe && <span className="sr-only">(ออนไลน์อยู่)</span>}
-                <div className="text-xs text-gray-600 truncate w-full min-h-5 mt-0.5">
-                  {member.moodStatus ? `“${member.moodStatus}”` : member.role || 'สมาชิกครอบครัว'}
-                </div>
-
-                <div
-                  className={`mt-2 w-full py-1.5 rounded-xl text-xs sm:text-sm font-bold ${
-                    isMe
-                      ? 'bg-gray-100 text-gray-700'
-                      : 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                  }`}
-                >
-                  {isMe ? '✏️ ตั้งสถานะ' : '👆 กดทักทาย'}
-                </div>
+                </span>
+                <span className="text-sm font-bold text-gray-800 truncate w-full text-center">{name}</span>
               </button>
-            );
-          })}
-        </div>
-      </div>
+            </li>
+          );
+        })}
+      </ul>
 
       {/* Modal ตั้งสถานะสั้นๆ ของตัวเอง (ตัวใหญ่ กดง่าย) */}
       <Modal
@@ -349,8 +322,11 @@ export default function FamilyHouseScene({
               <h3 id="member-modal-title" className="text-2xl font-extrabold text-gray-800 mt-2">
                 {selectedMember.displayName || selectedMember.name}
               </h3>
+              <p className="text-sm text-gray-600 mt-0.5">
+                {onlineUserIds.includes(selectedMember.id) ? '🟢 ออนไลน์อยู่' : selectedMember.role || 'สมาชิกครอบครัว'}
+              </p>
               {selectedMember.moodStatus && (
-                <p className="text-sm text-emerald-700 bg-emerald-50 px-3.5 py-1 rounded-full mt-1 font-medium">
+                <p className="text-base text-gray-800 bg-gray-50 px-4 py-1.5 rounded-full mt-2">
                   “{selectedMember.moodStatus}”
                 </p>
               )}
@@ -365,7 +341,7 @@ export default function FamilyHouseScene({
                 }}
                 className="w-full py-4 px-5 rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-white font-extrabold text-lg flex items-center justify-center gap-2.5 shadow-md active:scale-98"
               >
-                <span className="text-2xl">💬</span>
+                <span className="text-2xl" aria-hidden="true">💬</span>
                 <span>แชทส่วนตัวกับ {selectedMember.displayName}</span>
               </button>
 
@@ -375,9 +351,9 @@ export default function FamilyHouseScene({
                   onOpenGift?.(selectedMember);
                   setSelectedMember(null);
                 }}
-                className="w-full py-4 px-5 rounded-2xl bg-pink-500 hover:bg-pink-600 text-white font-extrabold text-lg flex items-center justify-center gap-2.5 shadow-md active:scale-98"
+                className="w-full py-4 px-5 rounded-2xl bg-white hover:bg-gray-50 border-2 border-gray-200 text-gray-800 font-extrabold text-lg flex items-center justify-center gap-2.5 active:scale-98"
               >
-                <span className="text-2xl">🎁</span>
+                <span className="text-2xl" aria-hidden="true">🎁</span>
                 <span>ส่งของขวัญให้ {selectedMember.displayName}</span>
               </button>
 
@@ -387,18 +363,18 @@ export default function FamilyHouseScene({
                   onSendPoke?.(selectedMember);
                   setSelectedMember(null);
                 }}
-                className="w-full py-4 px-5 rounded-2xl bg-rose-100 hover:bg-rose-200 text-rose-700 font-extrabold text-lg flex items-center justify-center gap-2.5 active:scale-98"
+                className="w-full py-4 px-5 rounded-2xl bg-white hover:bg-gray-50 border-2 border-gray-200 text-gray-800 font-extrabold text-lg flex items-center justify-center gap-2.5 active:scale-98"
               >
-                <span className="text-2xl">💓</span>
+                <span className="text-2xl" aria-hidden="true">💓</span>
                 <span>กดส่งคำว่า “คิดถึงนะ”</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => setSelectedMember(null)}
-                className="w-full py-3.5 rounded-2xl bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold text-base"
+                className="w-full py-3 rounded-2xl text-gray-600 hover:bg-gray-100 font-bold text-base"
               >
-                ปิดหน้าต่างนี้
+                ปิด
               </button>
             </div>
           </>
